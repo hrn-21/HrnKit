@@ -5,6 +5,8 @@ function Get-HrnNetActionDefinitions {
     $actions = @(
         [pscustomobject]@{ Id = 'NET_PING_PACK'; Risk = 'READ'; IsDiag = $false; ResultTag = 'OK'; Implemented = $true }
         [pscustomobject]@{ Id = 'NET_X_DIAG'; Risk = 'READ'; IsDiag = $true; ResultTag = 'NET_OK_BUT_WEB_FAIL'; Implemented = $true }
+        [pscustomobject]@{ Id = 'NET_IPCONFIG_ALL'; Risk = 'READ'; IsDiag = $false; ResultTag = 'OK'; Implemented = $true }
+        [pscustomobject]@{ Id = 'NET_RENEW_IP'; Risk = 'SAFE'; IsDiag = $false; ResultTag = 'OK'; Implemented = $true }
         [pscustomobject]@{ Id = 'NET_FLUSH_DNS'; Risk = 'SAFE'; IsDiag = $false; ResultTag = 'OK'; Implemented = $true }
         [pscustomobject]@{ Id = 'NET_NSLOOKUP'; Risk = 'READ'; IsDiag = $false; ResultTag = 'OK'; Implemented = $true }
         [pscustomobject]@{ Id = 'NET_TRACERT'; Risk = 'READ'; IsDiag = $false; ResultTag = 'OK'; Implemented = $true }
@@ -309,6 +311,9 @@ function Resolve-HrnNetPingPackTag {
 function Get-HrnNetRecommendedSafeAction {
     param([Parameter(Mandatory = $true)][string]$ResultTag)
 
+    if ($ResultTag -eq 'NET_DHCP_NO_IP' -or $ResultTag -eq 'NET_LOCAL_LINK_FAIL') {
+        return 'NET_RENEW_IP'
+    }
     if ($ResultTag -eq 'NET_DNS_FAIL') {
         return 'NET_FLUSH_DNS'
     }

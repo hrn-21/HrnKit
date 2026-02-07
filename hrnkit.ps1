@@ -10,6 +10,7 @@ $Script:ScriptRoot = Split-Path -Parent $Script:ScriptFile
 $Script:LogDir = Join-Path $env:LOCALAPPDATA (Join-Path 'HrnKit' 'Logs')
 $Script:TicketDir = Join-Path $env:LOCALAPPDATA (Join-Path 'HrnKit' 'Tickets')
 $Script:InlineStatusLength = 0
+$Script:QuitRequested = $false
 
 function Get-HrnThresholds {
     return [pscustomobject]@{
@@ -97,6 +98,21 @@ function Parse-HrnArgs {
     }
 
     return $result
+}
+
+function Get-HrnDefaultUsbRoot {
+    param([Parameter(Mandatory = $true)][string]$ScriptRoot)
+
+    $driveRoot = [System.IO.Path]::GetPathRoot($ScriptRoot)
+    if ([string]::IsNullOrWhiteSpace($driveRoot)) {
+        return $null
+    }
+
+    if ($driveRoot -ieq 'C:\') {
+        return $null
+    }
+
+    return $driveRoot
 }
 
 function Ensure-HrnDir {
@@ -526,12 +542,26 @@ function Write-HrnLogAction {
 }
 
 function Write-HrnLogSummary {
-    param([Parameter(Mandatory = $true)][string]$ResultTag)
+    param(
+        [Parameter(Mandatory = $true)][string]$ResultTag,
+        [Parameter(Mandatory = $true)][bool]$Success,
+        [string]$NextStep
+    )
 
     $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'
     $status = T ("result.$ResultTag.status")
     $cause = T ("result.$ResultTag.cause")
-    $next = T ("result.$ResultTag.next")
+    $next = if ([string]::IsNullOrWhiteSpace($NextStep)) { T ("result.$ResultTag.next") } else { $NextStep }
+
+    if (-not $Success) {
+        if ($ResultTag -eq 'OK') {
+            $status = T 'ui.fail'
+            $cause = T 'ui.error_short'
+        } else {
+            $status = "{0}: {1}" -f (T 'ui.fail'), $status
+        }
+    }
+
     $lines = @(
         ("{0} | SUMMARY | status={1}" -f $ts, $status)
         ("{0} | SUMMARY | cause={1}" -f $ts, $cause)
@@ -555,7 +585,7 @@ function Write-HrnActionResultLog {
     $safeTag = if ([string]::IsNullOrWhiteSpace($ResultTag)) { 'OK' } else { $ResultTag }
     $next = if ([string]::IsNullOrWhiteSpace($NextStep)) { T ("result.$safeTag.next") } else { $NextStep }
     Write-HrnLogAction -Module $Module -ActionId $ActionId -Risk $Risk -Success $Success -ResultTag $safeTag -NextStep $next
-    Write-HrnLogSummary -ResultTag $safeTag
+    Write-HrnLogSummary -ResultTag $safeTag -Success $Success -NextStep $next
     Write-HrnLogUiLines -Label 'SUMMARY_UI' -Lines $SummaryLines
     Write-HrnLogUiLines -Label 'DETAIL_UI' -Lines $DetailLines
 }
@@ -817,6 +847,93 @@ function Get-HrnOutcomeLineColor {
     return $DefaultColor
 }
 
+function Get-HrnSeverityColor {
+    param([Parameter(Mandatory = $true)][string]$Severity)
+
+    switch (Normalize-HrnSeverity -Severity $Severity) {
+        'OK' { return 'green' }
+        'WARN' { return 'yellow' }
+        default { return 'red' }
+    }
+}
+
+function Ensure-HrnSeverityPrefixedLines {
+    param(
+        [string[]]$Lines,
+        [Parameter(Mandatory = $true)][string]$Severity
+    )
+
+    $normalizedSeverity = Normalize-HrnSeverity -Severity $Severity
+    $out = @()
+    foreach ($line in @($Lines)) {
+        $text = [string]$line
+        if ([string]::IsNullOrWhiteSpace($text)) {
+            continue
+        }
+        if ($text -match '^(OK|WARN|CRIT|FAIL)\s*:') {
+            $out += $text
+        } else {
+            $out += ("{0}: {1}" -f $normalizedSeverity, $text)
+        }
+    }
+    return $out
+}
+
+function Test-HrnCountSummaryLine {
+    param([string]$Line)
+
+    if ([string]::IsNullOrWhiteSpace($Line)) {
+        return $false
+    }
+    if ($Line -notmatch '\d') {
+        return $false
+    }
+
+    return ($Line -match '(?i)(say[ıi]s[ıi]|count|issue|uyar|problem|error|crash|event|warn|crit|usb|driver|toplam|sürücü|dosya)')
+}
+
+function Get-HrnIssuePreviewLines {
+    param(
+        [string[]]$DetailLines,
+        [int]$Limit = 5
+    )
+
+    $picked = @()
+    foreach ($line in @($DetailLines)) {
+        $text = [string]$line
+        if ([string]::IsNullOrWhiteSpace($text)) {
+            continue
+        }
+        $text = $text.Trim()
+
+        if ($text -match '^\[.+\]$') {
+            continue
+        }
+        if ($text -match '^(?i)Pending reboot:\s*(Hayır|No|False)$') {
+            continue
+        }
+        if ($text -match '(?i)\bCount=0\b') {
+            continue
+        }
+        if ($text -match '(?i)\bProblem=0\b') {
+            continue
+        }
+        if (($text -match '(?i)\bStatus=Running\b') -and ($text -notmatch '(?i)\bStartMode=Disabled\b')) {
+            continue
+        }
+        if ($picked -contains $text) {
+            continue
+        }
+
+        $picked += $text
+        if ($picked.Count -ge $Limit) {
+            break
+        }
+    }
+
+    return $picked
+}
+
 function Write-HrnLogUiLines {
     param(
         [Parameter(Mandatory = $true)][string]$Label,
@@ -940,9 +1057,15 @@ function Show-HrnActionResult {
         [string[]]$NextStepLines,
         [string[]]$ActionLines,
         [string[]]$DetailLines,
+        [string]$Severity,
         [switch]$ShowDiag,
         [switch]$ShowDetails
     )
+
+    $effectiveSeverity = Normalize-HrnSeverity -Severity $Severity
+    if ([string]::IsNullOrWhiteSpace([string]$Severity)) {
+        $effectiveSeverity = Get-HrnResultSeverity -ResultTag $ResultTag -Success $true
+    }
 
     $effectiveTests = @()
     if ($TestSummaryLines) {
@@ -956,6 +1079,48 @@ function Show-HrnActionResult {
     }
     if ((Get-HrnSafeCount -Value $effectiveTests) -eq 0 -and (Get-HrnSafeCount -Value $OutcomeLines) -gt 0) {
         $effectiveTests += $OutcomeLines[0]
+    }
+    if ((Get-HrnSafeCount -Value $effectiveTests) -eq 0) {
+        $effectiveTests += (T 'ui.not_available')
+    }
+
+    $hasCountSummary = $false
+    foreach ($line in @($effectiveTests)) {
+        if (Test-HrnCountSummaryLine -Line ([string]$line)) {
+            $hasCountSummary = $true
+            break
+        }
+    }
+    if (($effectiveSeverity -eq 'WARN' -or $effectiveSeverity -eq 'CRIT') -and $hasCountSummary -and (Get-HrnSafeCount -Value $DetailLines) -gt 0) {
+        $previewLines = Get-HrnIssuePreviewLines -DetailLines $DetailLines -Limit 5
+        if ((Get-HrnSafeCount -Value $previewLines) -gt 0) {
+            $seenTests = @{}
+            foreach ($line in @($effectiveTests)) {
+                $key = ([string]$line).Trim()
+                if (-not [string]::IsNullOrWhiteSpace($key)) {
+                    $seenTests[$key] = $true
+                }
+            }
+
+            $newEntries = @()
+            $idx = 1
+            foreach ($line in $previewLines) {
+                $entry = ("{0}) {1}" -f $idx, [string]$line)
+                if (-not $seenTests.ContainsKey($entry)) {
+                    $newEntries += $entry
+                    $seenTests[$entry] = $true
+                }
+                $idx++
+            }
+            if ((Get-HrnSafeCount -Value $newEntries) -gt 0) {
+                $label = "{0}:" -f (T 'ui.items_label')
+                if (-not $seenTests.ContainsKey($label)) {
+                    $effectiveTests += $label
+                    $seenTests[$label] = $true
+                }
+                $effectiveTests += $newEntries
+            }
+        }
     }
 
     $titleParts = Get-HrnActionMenuParts -ActionId $ActionId
@@ -984,6 +1149,7 @@ function Show-HrnActionResult {
     if ((Get-HrnSafeCount -Value $OutcomeLines) -gt 0) {
         Write-Host ""
         Write-HrnText -Text ("[{0}]" -f (T 'ui.result_label')) -Color 'cyan'
+        Write-HrnText -Text ("{0} {1}" -f (T 'ui.status_label'), $effectiveSeverity) -Color (Get-HrnSeverityColor -Severity $effectiveSeverity)
         $defaultColor = Get-HrnResultColor -ResultTag $ResultTag
         foreach ($line in $OutcomeLines) {
             if (-not [string]::IsNullOrWhiteSpace([string]$line)) {
@@ -1002,10 +1168,28 @@ function Show-HrnActionResult {
         Write-HrnText -Text ("{0} {1}" -f (T 'ui.next_label'), (T ("result.$ResultTag.next"))) -Color 'white'
     }
 
-    if ((Get-HrnSafeCount -Value $NextStepLines) -gt 0) {
+    $effectiveNext = @()
+    $nextSeen = @{}
+    $actionNext = T ("action.{0}.next" -f $ActionId)
+    if (-not [string]::IsNullOrWhiteSpace($actionNext) -and -not $nextSeen.ContainsKey($actionNext)) {
+        $nextSeen[$actionNext] = $true
+        $effectiveNext += ("{0} {1}" -f (T 'ui.action_next_label'), $actionNext)
+    }
+    foreach ($line in @($NextStepLines)) {
+        $text = [string]$line
+        if ([string]::IsNullOrWhiteSpace($text)) {
+            continue
+        }
+        if (-not $nextSeen.ContainsKey($text)) {
+            $nextSeen[$text] = $true
+            $effectiveNext += $text
+        }
+    }
+
+    if ((Get-HrnSafeCount -Value $effectiveNext) -gt 0) {
         Write-Host ""
         Write-HrnText -Text ("[{0}]" -f (T 'ui.next_steps_label')) -Color 'cyan'
-        foreach ($line in $NextStepLines) {
+        foreach ($line in $effectiveNext) {
             if (-not [string]::IsNullOrWhiteSpace([string]$line)) {
                 Write-HrnText -Text ([string]$line) -Color 'white'
             }
@@ -1049,6 +1233,7 @@ function Show-HrnActionScreen {
         [string[]]$ActionLines,
         [string[]]$DetailLines,
         [hashtable]$ActionHandlers,
+        [string]$Severity,
         [switch]$ShowDiag
     )
 
@@ -1056,7 +1241,7 @@ function Show-HrnActionScreen {
     while ($true) {
         Clear-Host
         Show-HrnHeader -ModuleTitle (T $ModuleTitleKey)
-        Show-HrnActionResult -ActionId $ActionId -ResultTag $ResultTag -TestSummaryLines $TestSummaryLines -SummaryLines $SummaryLines -OutcomeLines $OutcomeLines -NextStepLines $NextStepLines -ActionLines $ActionLines -DetailLines $DetailLines -ShowDiag:$ShowDiag -ShowDetails:$showDetails
+        Show-HrnActionResult -ActionId $ActionId -ResultTag $ResultTag -TestSummaryLines $TestSummaryLines -SummaryLines $SummaryLines -OutcomeLines $OutcomeLines -NextStepLines $NextStepLines -ActionLines $ActionLines -DetailLines $DetailLines -Severity $Severity -ShowDiag:$ShowDiag -ShowDetails:$showDetails
 
         $input = (Read-Host).Trim().ToUpperInvariant()
         if ($ActionHandlers -and $ActionHandlers.ContainsKey($input)) {
@@ -1073,19 +1258,31 @@ function Show-HrnActionScreen {
                     continue
                 }
             }
-            return
+            if ($Script:QuitRequested) {
+                return 'quit'
+            }
+            return 'back'
         }
 
         switch ($input) {
-            '' { return }
+            '' { return 'back' }
             'D' { $showDetails = -not $showDetails }
-            '0' { return }
-            'Q' { exit }
+            '0' { return 'back' }
+            'Q' {
+                $Script:QuitRequested = $true
+                return 'quit'
+            }
             default {
                 Write-Host (T 'ui.invalid_choice')
                 Start-Sleep -Milliseconds 800
             }
         }
+    }
+}
+
+function Exit-HrnIfQuitRequested {
+    if ($Script:QuitRequested) {
+        exit
     }
 }
 
@@ -1363,18 +1560,26 @@ function Invoke-HrnActionRunner {
         $detail = @($_.Exception.Message)
     }
 
-    if ((Get-HrnSafeCount -Value $outcome) -eq 0) {
-        if ([string]::IsNullOrWhiteSpace($severity) -or $severity -eq 'OK') {
-            $severity = Get-HrnResultSeverity -ResultTag $resultTag -Success $success
+    if ([string]::IsNullOrWhiteSpace($severity) -or $severity -eq 'OK') {
+        $severity = Get-HrnResultSeverity -ResultTag $resultTag -Success $success
+    } else {
+        $severity = Normalize-HrnSeverity -Severity $severity
+        if (-not $success -and $severity -eq 'OK') {
+            $severity = 'CRIT'
         }
+    }
+
+    if ((Get-HrnSafeCount -Value $outcome) -eq 0) {
         $outcome = @("{0}: {1}" -f $severity, (T ("result.$resultTag.status")))
+    } else {
+        $outcome = Ensure-HrnSeverityPrefixedLines -Lines $outcome -Severity $severity
     }
 
     if ((Get-HrnSafeCount -Value $nextLines) -eq 0) {
         $nextLines = @((T ("result.$resultTag.next")))
     }
 
-    Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag $resultTag -TestSummaryLines $testSummary -SummaryLines $summary -OutcomeLines $outcome -NextStepLines $nextLines -ActionLines $actionLines -DetailLines $detail -ActionHandlers $actionHandlers -ShowDiag:$ShowDiag
+    $screenResult = Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag $resultTag -TestSummaryLines $testSummary -SummaryLines $summary -OutcomeLines $outcome -NextStepLines $nextLines -ActionLines $actionLines -DetailLines $detail -ActionHandlers $actionHandlers -Severity $severity -ShowDiag:$ShowDiag
 
     $summaryForLog = @()
     $summaryForLog += $testSummary
@@ -1383,6 +1588,10 @@ function Invoke-HrnActionRunner {
     $summaryForLog += $nextLines
     $summaryForLog += $actionLines
     Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk $Risk -Success $success -ResultTag $resultTag -NextStep $nextStep -SummaryLines $summaryForLog -DetailLines $detail
+
+    if ($screenResult -eq 'quit' -or $Script:QuitRequested) {
+        exit
+    }
 }
 
 function Invoke-HrnSafeActionRunner {
@@ -1397,12 +1606,14 @@ function Invoke-HrnSafeActionRunner {
     if (-not $Script:IntegrityOk) {
         Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag 'OK' -DetailLines @((T 'integrity.readonly_next'))
         Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'SAFE' -Success $false -ResultTag 'OK' -NextStep (T 'integrity.readonly_next')
+        Exit-HrnIfQuitRequested
         return
     }
 
     if (-not (Confirm-HrnSafe)) {
         Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag 'OK' -DetailLines @((T 'ui.cancelled'))
         Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'SAFE' -Success $false -ResultTag 'OK' -NextStep (T 'ui.cancelled')
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -1421,12 +1632,14 @@ function Invoke-HrnSafeAdminActionRunner {
     if (-not $Script:IntegrityOk) {
         Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag 'OK' -OutcomeLines @((T 'integrity.readonly_next'))
         Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'SAFE' -Success $false -ResultTag 'OK' -NextStep (T 'integrity.readonly_next')
+        Exit-HrnIfQuitRequested
         return
     }
 
     if (-not (Confirm-HrnSafe)) {
         Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag 'OK' -OutcomeLines @((T 'ui.cancelled'))
         Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'SAFE' -Success $false -ResultTag 'OK' -NextStep (T 'ui.cancelled')
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -1442,6 +1655,7 @@ function Invoke-HrnSafeAdminActionRunner {
             Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'SAFE' -Success $false -ResultTag 'OK' -NextStep (T 'admin.elevate_failed')
             Update-HrnTicket -TicketPath $ticketPath -Status 'failed' -Result 'ELEVATION_FAILED'
         }
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -1460,12 +1674,14 @@ function Invoke-HrnRiskActionRunner {
     if (-not $Script:IntegrityOk) {
         Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag 'OK' -OutcomeLines @((T 'integrity.readonly_next'))
         Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'RISK' -Success $false -ResultTag 'OK' -NextStep (T 'integrity.readonly_next')
+        Exit-HrnIfQuitRequested
         return
     }
 
     if (-not (Confirm-HrnRiskDouble)) {
         Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $ActionId -ResultTag 'OK' -OutcomeLines @((T 'ui.cancelled'))
         Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'RISK' -Success $false -ResultTag 'OK' -NextStep (T 'ui.cancelled')
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -1481,6 +1697,7 @@ function Invoke-HrnRiskActionRunner {
             Write-HrnActionResultLog -Module $Module -ActionId $ActionId -Risk 'RISK' -Success $false -ResultTag 'OK' -NextStep (T 'admin.elevate_failed')
             Update-HrnTicket -TicketPath $ticketPath -Status 'failed' -Result 'ELEVATION_FAILED'
         }
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -2240,6 +2457,60 @@ function Invoke-HrnPerfUptimeInfoAction {
     }
 }
 
+function Invoke-HrnNetIpConfigAllAction {
+    Invoke-HrnActionRunner -Module 'NET' -ModuleTitleKey 'module.net.title' -ActionId 'NET_IPCONFIG_ALL' -Risk 'READ' -Runner {
+        try {
+            $raw = ipconfig /all 2>&1 | Out-String
+            $lines = @($raw -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+            [pscustomobject]@{
+                Success = $true
+                ResultTag = 'OK'
+                TestSummary = @('ipconfig /all çıktısı alındı.')
+                Outcome = @('IP yapılandırma raporu hazır.')
+                Detail = @($lines | Select-Object -First 80)
+            }
+        } catch {
+            [pscustomobject]@{
+                Success = $false
+                ResultTag = 'NET_DHCP_NO_IP'
+                Outcome = @('IP yapılandırma raporu alınamadı.')
+                Detail = @($_.Exception.Message)
+            }
+        }
+    }
+}
+
+function Invoke-HrnNetRenewIpAction {
+    Invoke-HrnSafeActionRunner -Module 'NET' -ModuleTitleKey 'module.net.title' -ActionId 'NET_RENEW_IP' -Runner {
+        $details = @()
+        $success = $true
+
+        try {
+            $release = ipconfig /release 2>&1 | Out-String
+            $details += @($release -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 20)
+        } catch {
+            $success = $false
+            $details += ("release: {0}" -f $_.Exception.Message)
+        }
+
+        try {
+            $renew = ipconfig /renew 2>&1 | Out-String
+            $details += @($renew -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 20)
+        } catch {
+            $success = $false
+            $details += ("renew: {0}" -f $_.Exception.Message)
+        }
+
+        [pscustomobject]@{
+            Success = $success
+            ResultTag = $(if ($success) { 'OK' } else { 'NET_DHCP_NO_IP' })
+            TestSummary = @('IP release/renew komutları çalıştırıldı.')
+            Outcome = @($(if ($success) { 'IP yenileme işlemi tamamlandı.' } else { 'IP yenileme işlemi tamamlanamadı.' }))
+            Detail = $details
+        }
+    }
+}
+
 function Invoke-HrnNetFlushDnsAction {
     Invoke-HrnSafeActionRunner -Module 'NET' -ModuleTitleKey 'module.net.title' -ActionId 'NET_FLUSH_DNS' -Runner {
         Invoke-HrnNetFlushDns
@@ -2282,12 +2553,14 @@ function Invoke-HrnNetStackResetAction {
     if (-not $Script:IntegrityOk) {
         Show-HrnActionScreen -ModuleTitleKey 'module.net.title' -ActionId 'NET_STACK_RESET' -ResultTag 'OK' -DetailLines @((T 'integrity.readonly_next'))
         Write-HrnActionResultLog -Module 'NET' -ActionId 'NET_STACK_RESET' -Risk 'RISK' -Success $false -ResultTag 'OK' -NextStep (T 'integrity.readonly_next')
+        Exit-HrnIfQuitRequested
         return
     }
 
     if (-not (Confirm-HrnRiskDouble)) {
         Show-HrnActionScreen -ModuleTitleKey 'module.net.title' -ActionId 'NET_STACK_RESET' -ResultTag 'OK' -DetailLines @((T 'ui.cancelled'))
         Write-HrnActionResultLog -Module 'NET' -ActionId 'NET_STACK_RESET' -Risk 'RISK' -Success $false -ResultTag 'OK' -NextStep (T 'ui.cancelled')
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -2303,6 +2576,7 @@ function Invoke-HrnNetStackResetAction {
             Write-HrnActionResultLog -Module 'NET' -ActionId 'NET_STACK_RESET' -Risk 'RISK' -Success $false -ResultTag 'OK' -NextStep (T 'admin.elevate_failed')
             Update-HrnTicket -TicketPath $ticketPath -Status 'failed' -Result 'ELEVATION_FAILED'
         }
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -2318,20 +2592,48 @@ function Invoke-HrnNetRecommendedSafe {
     if ([string]::IsNullOrWhiteSpace($actionId)) {
         Show-HrnActionScreen -ModuleTitleKey 'module.net.title' -ActionId 'NET_X_DIAG' -ResultTag $tag -DetailLines @((T 'ui.not_available')) -ShowDiag
         Write-HrnActionResultLog -Module 'NET' -ActionId 'NET_X_DIAG' -Risk 'READ' -Success $true -ResultTag $tag -NextStep (T 'ui.not_available')
+        Exit-HrnIfQuitRequested
         return
     }
 
     switch ($actionId) {
+        'NET_RENEW_IP' { Invoke-HrnNetRenewIpAction }
         'NET_FLUSH_DNS' { Invoke-HrnNetFlushDnsAction }
         'NET_PROXY_SET_DIRECT' { Invoke-HrnNetProxySetDirectAction }
         default {
             Show-HrnActionScreen -ModuleTitleKey 'module.net.title' -ActionId 'NET_X_DIAG' -ResultTag $tag -DetailLines @((T 'ui.not_available')) -ShowDiag
             Write-HrnActionResultLog -Module 'NET' -ActionId 'NET_X_DIAG' -Risk 'READ' -Success $false -ResultTag $tag -NextStep (T 'ui.not_available')
+            Exit-HrnIfQuitRequested
         }
     }
 }
 
+function Invoke-HrnNetMenuAction {
+    param([Parameter(Mandatory = $true)][string]$ActionId)
+
+    switch ($ActionId) {
+        'NET_PING_PACK' { Invoke-HrnNetPingPack; return }
+        'NET_X_DIAG' { Invoke-HrnNetXDiag; return }
+        'NET_IPCONFIG_ALL' { Invoke-HrnNetIpConfigAllAction; return }
+        'NET_RENEW_IP' { Invoke-HrnNetRenewIpAction; return }
+        'NET_FLUSH_DNS' { Invoke-HrnNetFlushDnsAction; return }
+        'NET_NSLOOKUP' { Invoke-HrnNetNslookupAction; return }
+        'NET_TRACERT' { Invoke-HrnNetTracertAction; return }
+        'NET_PROXY_CHECK' { Invoke-HrnNetProxyCheckAction; return }
+        'NET_PROXY_SET_DIRECT' { Invoke-HrnNetProxySetDirectAction; return }
+        'NET_STACK_RESET' { Invoke-HrnNetStackResetAction; return }
+    }
+}
+
 function Show-HrnNetRiskMenu {
+    if (-not $Script:IntegrityOk) {
+        Clear-Host
+        Show-HrnHeader -ModuleTitle (T 'module.net.title')
+        Write-Host (T 'integrity.readonly_next')
+        Pause-Hrn
+        return
+    }
+
     while ($true) {
         Clear-Host
         Show-HrnHeader -ModuleTitle (T 'module.net.title')
@@ -2361,7 +2663,12 @@ function Show-HrnNetMenu {
     while ($true) {
         Clear-Host
         Show-HrnHeader -ModuleTitle (T 'module.net.title')
-        $actionIds = @('NET_PING_PACK', 'NET_X_DIAG', 'NET_FLUSH_DNS', 'NET_NSLOOKUP', 'NET_TRACERT', 'NET_PROXY_CHECK', 'NET_PROXY_SET_DIRECT', 'NET_STACK_RESET')
+        $allActionIds = @('NET_PING_PACK', 'NET_X_DIAG', 'NET_IPCONFIG_ALL', 'NET_RENEW_IP', 'NET_FLUSH_DNS', 'NET_NSLOOKUP', 'NET_TRACERT', 'NET_PROXY_CHECK', 'NET_PROXY_SET_DIRECT', 'NET_STACK_RESET')
+        $actionIds = @($allActionIds)
+        if (-not $Script:IntegrityOk) {
+            $actionIds = @($actionIds | Where-Object { $_ -notin @('NET_RENEW_IP', 'NET_FLUSH_DNS', 'NET_PROXY_SET_DIRECT', 'NET_STACK_RESET') })
+        }
+
         $pad = Get-HrnMenuPadWidth -ActionIds $actionIds
         for ($idx = 0; $idx -lt $actionIds.Count; $idx++) {
             $number = $idx + 1
@@ -2370,33 +2677,57 @@ function Show-HrnNetMenu {
         }
         Write-Host ("0) {0}" -f (T 'ui.back'))
         Write-Host ("Q) {0}" -f (T 'ui.quit'))
-        $shortcutLine = Get-HrnShortcutHint -Keys @('X', 'A', 'R', 'L', 'H', '0', 'Q')
+        $shortcutKeys = @('X')
+        if ($Script:IntegrityOk) {
+            $shortcutKeys += @('A', 'R')
+        }
+        $shortcutKeys += @('L', 'H', '0', 'Q')
+        $shortcutLine = Get-HrnShortcutHint -Keys $shortcutKeys
         if ($shortcutLine) {
             Write-Host $shortcutLine
         }
 
         $choice = (Read-Host (T 'ui.menu_prompt')).Trim().ToUpperInvariant()
-        switch ($choice) {
-            '1' { Invoke-HrnNetPingPack }
-            '2' { Invoke-HrnNetXDiag }
-            '3' { Invoke-HrnNetFlushDnsAction }
-            '4' { Invoke-HrnNetNslookupAction }
-            '5' { Invoke-HrnNetTracertAction }
-            '6' { Invoke-HrnNetProxyCheckAction }
-            '7' { Invoke-HrnNetProxySetDirectAction }
-            '8' { Invoke-HrnNetStackResetAction }
-            'X' { Invoke-HrnNetXDiag }
-            'A' { Invoke-HrnNetRecommendedSafe }
-            'R' { Show-HrnNetRiskMenu }
-            'L' { Show-HrnLogMenu }
-            'H' { Show-HrnHelp }
-            '0' { return }
-            'Q' { exit }
-            default {
-                Write-Host (T 'ui.invalid_choice')
+        if ($choice -eq '0') { return }
+        if ($choice -eq 'Q') { exit }
+        if ($choice -eq 'X') { Invoke-HrnNetXDiag; continue }
+        if ($choice -eq 'A') {
+            if (-not $Script:IntegrityOk) {
+                Write-Host (T 'integrity.readonly_next')
                 Start-Sleep -Seconds 1
+                continue
+            }
+            Invoke-HrnNetRecommendedSafe
+            continue
+        }
+        if ($choice -eq 'R') {
+            if (-not $Script:IntegrityOk) {
+                Write-Host (T 'integrity.readonly_next')
+                Start-Sleep -Seconds 1
+                continue
+            }
+            Show-HrnNetRiskMenu
+            continue
+        }
+        if ($choice -eq 'L') {
+            Show-HrnLogMenu
+            continue
+        }
+        if ($choice -eq 'H') {
+            Show-HrnHelp
+            continue
+        }
+
+        $number = 0
+        if ([int]::TryParse($choice, [ref]$number)) {
+            if ($number -ge 1 -and $number -le $actionIds.Count) {
+                Invoke-HrnNetMenuAction -ActionId $actionIds[$number - 1]
+                continue
             }
         }
+
+        Write-Host (T 'ui.invalid_choice')
+        Start-Sleep -Seconds 1
     }
 }
 
@@ -2409,6 +2740,17 @@ function Invoke-HrnModuleAction {
 
     $actionId = [string]$ActionDefinition.Id
     switch ($actionId) {
+        'NET_PING_PACK' { Invoke-HrnNetPingPack; return }
+        'NET_X_DIAG' { Invoke-HrnNetXDiag; return }
+        'NET_IPCONFIG_ALL' { Invoke-HrnNetIpConfigAllAction; return }
+        'NET_RENEW_IP' { Invoke-HrnNetRenewIpAction; return }
+        'NET_FLUSH_DNS' { Invoke-HrnNetFlushDnsAction; return }
+        'NET_NSLOOKUP' { Invoke-HrnNetNslookupAction; return }
+        'NET_TRACERT' { Invoke-HrnNetTracertAction; return }
+        'NET_PROXY_CHECK' { Invoke-HrnNetProxyCheckAction; return }
+        'NET_PROXY_SET_DIRECT' { Invoke-HrnNetProxySetDirectAction; return }
+        'NET_STACK_RESET' { Invoke-HrnNetStackResetAction; return }
+
         'PERF_X_DIAG' { Invoke-HrnPerfXDiag; return }
         'PERF_FAST_SUMMARY' { Invoke-HrnPerfFastSummaryAction; return }
         'PERF_CPU_TOP' { Invoke-HrnPerfCpuTopAction; return }
@@ -2468,6 +2810,7 @@ function Invoke-HrnModuleAction {
     Show-HrnActionScreen -ModuleTitleKey $ModuleTitleKey -ActionId $actionId -ResultTag 'OK' -OutcomeLines @((T 'ui.not_available'))
     $risk = if ($ActionDefinition -and $ActionDefinition.PSObject.Properties.Name -contains 'Risk') { [string]$ActionDefinition.Risk } else { 'READ' }
     Write-HrnActionResultLog -Module $ModuleCode -ActionId $actionId -Risk $risk -Success $false -ResultTag 'OK' -NextStep (T 'ui.not_available')
+    Exit-HrnIfQuitRequested
 }
 
 function Get-HrnActionByIdFromList {
@@ -2484,6 +2827,14 @@ function Show-HrnScaffoldRiskMenu {
         [Parameter(Mandatory = $true)][string]$ModuleTitleKey,
         [Parameter(Mandatory = $true)]$ActionDefinitions
     )
+
+    if (-not $Script:IntegrityOk) {
+        Clear-Host
+        Show-HrnHeader -ModuleTitle (T $ModuleTitleKey)
+        Write-Host (T 'integrity.readonly_next')
+        Pause-Hrn
+        return
+    }
 
     $riskActions = @($ActionDefinitions | Where-Object { $_.Risk -eq 'RISK' })
     if (-not $riskActions) {
@@ -2543,25 +2894,46 @@ function Show-HrnScaffoldModuleMenu {
     )
 
     while ($true) {
+        $visibleActions = @($ActionDefinitions)
+        if (-not $Script:IntegrityOk) {
+            $visibleActions = @($visibleActions | Where-Object { [string]$_.Risk -eq 'READ' })
+        }
+
+        if ($visibleActions.Count -eq 0) {
+            Clear-Host
+            Show-HrnHeader -ModuleTitle (T $ModuleTitleKey)
+            Write-Host (T 'ui.not_available')
+            Pause-Hrn
+            return
+        }
+
         Clear-Host
         Show-HrnHeader -ModuleTitle (T $ModuleTitleKey)
-        $actionIds = @($ActionDefinitions | ForEach-Object { [string]$_.Id })
+        $actionIds = @($visibleActions | ForEach-Object { [string]$_.Id })
         $pad = Get-HrnMenuPadWidth -ActionIds $actionIds
-        for ($idx = 0; $idx -lt $ActionDefinitions.Count; $idx++) {
+        for ($idx = 0; $idx -lt $visibleActions.Count; $idx++) {
             $number = $idx + 1
-            $actionId = $ActionDefinitions[$idx].Id
+            $actionId = $visibleActions[$idx].Id
             Write-Host ("{0}) {1}" -f $number, (Format-HrnPaddedMenuLabel -ActionId $actionId -PadWidth $pad))
         }
         Write-Host ("0) {0}" -f (T 'ui.back'))
         Write-Host ("Q) {0}" -f (T 'ui.quit'))
         $shortcutKeys = @()
+        $diagAction = $null
         if (-not [string]::IsNullOrWhiteSpace($DiagActionId)) {
+            $diagAction = Get-HrnActionByIdFromList -ActionDefinitions $visibleActions -ActionId $DiagActionId
+        }
+        if ($diagAction) {
             $shortcutKeys += 'X'
         }
-        if (-not [string]::IsNullOrWhiteSpace($RecommendedSafeActionId)) {
+        $safeAction = $null
+        if ($Script:IntegrityOk -and -not [string]::IsNullOrWhiteSpace($RecommendedSafeActionId)) {
+            $safeAction = Get-HrnActionByIdFromList -ActionDefinitions $ActionDefinitions -ActionId $RecommendedSafeActionId
+        }
+        if ($safeAction) {
             $shortcutKeys += 'A'
         }
-        if ((@($ActionDefinitions | Where-Object { $_.Risk -eq 'RISK' })).Count -gt 0) {
+        if ($Script:IntegrityOk -and ((@($ActionDefinitions | Where-Object { $_.Risk -eq 'RISK' })).Count -gt 0)) {
             $shortcutKeys += 'R'
         }
         $shortcutKeys += @('L', 'H', '0', 'Q')
@@ -2573,13 +2945,16 @@ function Show-HrnScaffoldModuleMenu {
         $choice = (Read-Host (T 'ui.menu_prompt')).Trim().ToUpperInvariant()
         if ($choice -eq '0') { return }
         if ($choice -eq 'Q') { exit }
-        if ($choice -eq 'X' -and $DiagActionId) {
-            $diagAction = Get-HrnActionByIdFromList -ActionDefinitions $ActionDefinitions -ActionId $DiagActionId
-            if ($diagAction) { Invoke-HrnModuleAction -ModuleCode $ModuleCode -ModuleTitleKey $ModuleTitleKey -ActionDefinition $diagAction }
+        if ($choice -eq 'X' -and $diagAction) {
+            Invoke-HrnModuleAction -ModuleCode $ModuleCode -ModuleTitleKey $ModuleTitleKey -ActionDefinition $diagAction
             continue
         }
-        if ($choice -eq 'A' -and $RecommendedSafeActionId) {
-            $safeAction = Get-HrnActionByIdFromList -ActionDefinitions $ActionDefinitions -ActionId $RecommendedSafeActionId
+        if ($choice -eq 'A') {
+            if (-not $Script:IntegrityOk) {
+                Write-Host (T 'integrity.readonly_next')
+                Start-Sleep -Seconds 1
+                continue
+            }
             if ($safeAction) {
                 Invoke-HrnModuleAction -ModuleCode $ModuleCode -ModuleTitleKey $ModuleTitleKey -ActionDefinition $safeAction
             } else {
@@ -2589,6 +2964,11 @@ function Show-HrnScaffoldModuleMenu {
             continue
         }
         if ($choice -eq 'R') {
+            if (-not $Script:IntegrityOk) {
+                Write-Host (T 'integrity.readonly_next')
+                Start-Sleep -Seconds 1
+                continue
+            }
             Show-HrnScaffoldRiskMenu -ModuleCode $ModuleCode -ModuleTitleKey $ModuleTitleKey -ActionDefinitions $ActionDefinitions
             continue
         }
@@ -2603,8 +2983,8 @@ function Show-HrnScaffoldModuleMenu {
 
         $number = 0
         if ([int]::TryParse($choice, [ref]$number)) {
-            if ($number -ge 1 -and $number -le $ActionDefinitions.Count) {
-                $selected = $ActionDefinitions[$number - 1]
+            if ($number -ge 1 -and $number -le $visibleActions.Count) {
+                $selected = $visibleActions[$number - 1]
                 Invoke-HrnModuleAction -ModuleCode $ModuleCode -ModuleTitleKey $ModuleTitleKey -ActionDefinition $selected
                 continue
             }
@@ -2662,6 +3042,7 @@ function Invoke-HrnLogOpenFolder {
 
     Show-HrnActionScreen -ModuleTitleKey 'module.logs.title' -ActionId 'LOG_OPEN_FOLDER' -ResultTag 'OK' -DetailLines $details
     Write-HrnActionResultLog -Module 'LOG' -ActionId 'LOG_OPEN_FOLDER' -Risk 'READ' -Success $success -ResultTag 'OK' -NextStep (T 'action.LOG_OPEN_FOLDER.next')
+    Exit-HrnIfQuitRequested
 }
 
 function Invoke-HrnLogLastSummary {
@@ -2683,6 +3064,7 @@ function Invoke-HrnLogLastSummary {
 
     Show-HrnActionScreen -ModuleTitleKey 'module.logs.title' -ActionId 'LOG_LAST_SUMMARY' -ResultTag 'OK' -DetailLines $details
     Write-HrnActionResultLog -Module 'LOG' -ActionId 'LOG_LAST_SUMMARY' -Risk 'READ' -Success $success -ResultTag 'OK' -NextStep (T 'action.LOG_LAST_SUMMARY.next')
+    Exit-HrnIfQuitRequested
 }
 
 function Invoke-HrnLogExportLast {
@@ -2696,6 +3078,7 @@ function Invoke-HrnLogExportLast {
         $next = (T 'export.usb_root_missing')
         Show-HrnActionScreen -ModuleTitleKey 'module.logs.title' -ActionId 'LOG_EXPORT_LAST' -ResultTag 'OK' -DetailLines $details
         Write-HrnActionResultLog -Module 'LOG' -ActionId 'LOG_EXPORT_LAST' -Risk 'READ' -Success $success -ResultTag 'OK' -NextStep $next
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -2706,6 +3089,7 @@ function Invoke-HrnLogExportLast {
         $next = (T 'log.no_logs')
         Show-HrnActionScreen -ModuleTitleKey 'module.logs.title' -ActionId 'LOG_EXPORT_LAST' -ResultTag 'OK' -DetailLines $details
         Write-HrnActionResultLog -Module 'LOG' -ActionId 'LOG_EXPORT_LAST' -Risk 'READ' -Success $success -ResultTag 'OK' -NextStep $next
+        Exit-HrnIfQuitRequested
         return
     }
 
@@ -2730,6 +3114,7 @@ function Invoke-HrnLogExportLast {
 
     Show-HrnActionScreen -ModuleTitleKey 'module.logs.title' -ActionId 'LOG_EXPORT_LAST' -ResultTag 'OK' -DetailLines $details
     Write-HrnActionResultLog -Module 'LOG' -ActionId 'LOG_EXPORT_LAST' -Risk 'READ' -Success $success -ResultTag 'OK' -NextStep $next
+    Exit-HrnIfQuitRequested
 }
 
 function Invoke-HrnElevatedTicketMode {
@@ -2838,7 +3223,7 @@ $Script:UsbRoot = if ($parsed.usbRoot) {
 } elseif ($Script:Ticket -and $Script:Ticket.usb_root) {
     [string]$Script:Ticket.usb_root
 } else {
-    $null
+    Get-HrnDefaultUsbRoot -ScriptRoot $Script:ScriptRoot
 }
 
 $Script:Lang = if ($parsed.lang) {

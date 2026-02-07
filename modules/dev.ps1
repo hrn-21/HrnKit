@@ -70,6 +70,57 @@ function Get-HrnBluetoothDevices {
     return @()
 }
 
+function Get-HrnDevAudioDefaultState {
+    $playback = $null
+    $record = $null
+    $hasPlaybackValue = $false
+    $hasRecordValue = $false
+
+    try {
+        $item = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Multimedia\Sound Mapper' -ErrorAction SilentlyContinue
+        if ($item) {
+            if ($item.PSObject.Properties.Name -contains 'Playback') {
+                $hasPlaybackValue = $true
+                $playback = [string]$item.Playback
+            }
+            if ($item.PSObject.Properties.Name -contains 'Record') {
+                $hasRecordValue = $true
+                $record = [string]$item.Record
+            }
+        }
+    } catch {
+    }
+
+    $devices = @()
+    try {
+        $devices = @(Get-CimInstance -ClassName Win32_SoundDevice -ErrorAction SilentlyContinue | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.Name) })
+    } catch {
+        $devices = @()
+    }
+
+    $wrongDefault = $false
+    $reason = @()
+    if ($devices.Count -gt 0 -and $hasPlaybackValue) {
+        if ([string]::IsNullOrWhiteSpace($playback)) {
+            $wrongDefault = $true
+            $reason += 'PlaybackDefaultMissing'
+        } else {
+            $playbackMatch = @($devices | Where-Object { [string]$_.Name -like ("*{0}*" -f $playback) })
+            if ($playbackMatch.Count -eq 0) {
+                $wrongDefault = $true
+                $reason += ("PlaybackDefaultNotFound:{0}" -f $playback)
+            }
+        }
+    }
+
+    return [pscustomobject]@{
+        WrongDefault = $wrongDefault
+        Playback = $(if ($hasPlaybackValue) { $playback } else { '-' })
+        Record = $(if ($hasRecordValue) { $record } else { '-' })
+        Reason = $(if ($reason.Count -gt 0) { $reason -join ', ' } else { '-' })
+    }
+}
+
 function Get-HrnUsbProblemCount {
     try {
         if (Get-Command -Name Get-PnpDevice -ErrorAction SilentlyContinue) {
@@ -404,6 +455,7 @@ function Invoke-HrnDevXDiagAction {
     Invoke-HrnActionRunner -Module 'DEV' -ModuleTitleKey 'module.dev.title' -ActionId 'DEV_X_DIAG' -Risk 'READ' -Runner {
         $micAllowed = Test-HrnCapabilityAllowed -Capability 'microphone'
         $camAllowed = Test-HrnCapabilityAllowed -Capability 'webcam'
+        $audioDefault = Get-HrnDevAudioDefaultState
         $btCount = @(Get-HrnBluetoothDevices).Count
         $usbProblem = Get-HrnUsbProblemCount
         $driverErrors = Get-HrnDevDriverErrorCount
@@ -413,6 +465,8 @@ function Invoke-HrnDevXDiagAction {
             $tag = 'DEV_MIC_PRIVACY_BLOCK'
         } elseif (-not $camAllowed) {
             $tag = 'DEV_CAM_PRIVACY_BLOCK'
+        } elseif ($audioDefault.WrongDefault) {
+            $tag = 'DEV_WRONG_DEFAULT_AUDIO'
         } elseif ($btCount -eq 0) {
             $tag = 'DEV_BLUETOOTH_OFF_OR_MISSING'
         } elseif ($usbProblem -gt 0) {
@@ -424,8 +478,12 @@ function Invoke-HrnDevXDiagAction {
         [pscustomobject]@{
             Success = $true
             ResultTag = $tag
-            TestSummary = @("Mic=$micAllowed | Cam=$camAllowed | BT=$btCount | USBproblem=$usbProblem | DriverErr=$driverErrors")
-            Detail = @()
+            TestSummary = @("Mic=$micAllowed | Cam=$camAllowed | AudioDefaultIssue=$($audioDefault.WrongDefault) | BT=$btCount | USBproblem=$usbProblem | DriverErr=$driverErrors")
+            Detail = @(
+                ("Playback default: {0}" -f $audioDefault.Playback)
+                ("Record default: {0}" -f $audioDefault.Record)
+                ("Audio default reason: {0}" -f $audioDefault.Reason)
+            )
         }
     } -ShowDiag
 }

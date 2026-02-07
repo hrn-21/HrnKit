@@ -29,6 +29,7 @@
                "cancelled":  "İşlem iptal edildi.",
                "section_title":  "Başlık",
                "tests_label":  "Testler",
+               "items_label":  "Bulgular",
                "diag_label":  "Teşhis",
                "details_title":  "Detay",
                "summary_label":  "Özet",
@@ -107,16 +108,30 @@
                                          "purpose":  "Bağlantıyı test et"
                                      },
                    "NET_X_DIAG":  {
-                                      "title":  "NET X Teşhis",
-                                      "when":  "Adaptör/IP/Gateway/DNS/Proxy kontrolü",
-                                      "menu":  "Ağ Teşhis",
-                                      "next":  "Tek sonuç ve öneri üretir",
-                                      "purpose":  "Sorunu ayrıştır ve yönlendir"
-                                  },
+                                       "title":  "NET X Teşhis",
+                                       "when":  "Adaptör/IP/Gateway/DNS/Proxy kontrolü",
+                                       "menu":  "Ağ Teşhis",
+                                       "next":  "Tek sonuç ve öneri üretir",
+                                       "purpose":  "Sorunu ayrıştır ve yönlendir"
+                                   },
+                   "NET_IPCONFIG_ALL":  {
+                                            "title":  "IPCONFIG /ALL",
+                                            "when":  "Ağ yapılandırma detayları gerektiğinde",
+                                            "menu":  "IP Yapılandırma Raporu",
+                                            "next":  "IP, DNS ve gateway değerlerini doğrulayın",
+                                            "purpose":  "Ağ yapılandırmasını ayrıntılı listele"
+                                        },
+                   "NET_RENEW_IP":  {
+                                        "title":  "IP Yenile (Release/Renew)",
+                                        "when":  "DHCP/IP atama sorunu şüphesinde",
+                                        "menu":  "IP Yenile",
+                                        "next":  "Yenileme sonrası bağlantı testini tekrar çalıştırın",
+                                        "purpose":  "DHCP üzerinden IP adresini yenile"
+                                    },
                    "NET_FLUSH_DNS":  {
-                                         "title":  "DNS Önbelleği Temizle",
-                                         "when":  "DNS çözümleme sorunlarında",
-                                         "menu":  "DNS Temizle",
+                                          "title":  "DNS Önbelleği Temizle",
+                                          "when":  "DNS çözümleme sorunlarında",
+                                          "menu":  "DNS Temizle",
                                          "next":  "Tekrar internet testini çalıştır",
                                          "purpose":  "DNS önbelleğini sıfırla"
                                      },

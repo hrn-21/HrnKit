@@ -3,11 +3,11 @@
     "files":  [
                   {
                       "path":  "Start.cmd",
-                      "sha256":  "FBB416ACC227B9FE6E2D94D88B2DD0BDF836F9268CCDA3D5AB61042EE3885297"
+                      "sha256":  "58B987959CD3B34A57C75E3492D75E235AA188BD9484BA5FA74B758F341D1BB1"
                   },
                   {
                       "path":  "hrnkit.ps1",
-                      "sha256":  "C3F394B44D01877C7ED091496350F63428589C172C1AAE480D94993459ABFA57"
+                      "sha256":  "CF6B3177C73B69C9D88AE74416C3ACA66E831AF2FAD26531478E0A0202D5BE7C"
                   },
                   {
                       "path":  "modules\\apps.ps1",
@@ -15,15 +15,15 @@
                   },
                   {
                       "path":  "modules\\dev.ps1",
-                      "sha256":  "919133A35F7A9F282C1DB0C8A232C6314BEFB1C3C0227AD1D5EB1E10F9FCB963"
+                      "sha256":  "4BFD74CA2EEC0AB63368FF2433AD11B8A69E306B656F7A00D7882B8BF032A4F4"
                   },
                   {
                       "path":  "modules\\health.ps1",
-                      "sha256":  "C37A3019713985BBA3349245B6403ED7BF1D80B7620C69385677E6FD18D11123"
+                      "sha256":  "22E0C810AD17A02F6583199F65060863D02F72268C5D0903E36BD3062697ABBD"
                   },
                   {
                       "path":  "modules\\net.ps1",
-                      "sha256":  "5751038E033D8EDF12120DD65B52D64DA23AF61CAABD79C8DF23B8E0FB6F5A81"
+                      "sha256":  "5B83191E6685A71A7FD9BB4341D81A723BF402EB1BDA734D76CFCE0143D00E71"
                   },
                   {
                       "path":  "modules\\perf.ps1",
@@ -31,15 +31,15 @@
                   },
                   {
                       "path":  "modules\\storage.ps1",
-                      "sha256":  "A1D84FA5612F8AB1EE48FBBFF906C8349631492B9BBD07BDA89E542F5D164B8E"
+                      "sha256":  "7AA611DFABD07C55E32BA00323579A6272494DEDA74351953053686E21D71D2E"
                   },
                   {
                       "path":  "assets\\i18n\\en.json",
-                      "sha256":  "36FA83A034EF588AB86C3708475673F2C8EBF83929F2A63E9D40322170AA8B6C"
+                      "sha256":  "8D164DED8E98B287FAB366C8E8E96AC7B038D6EC836DAFE4FC86F0ED154051C1"
                   },
                   {
                       "path":  "assets\\i18n\\tr.json",
-                      "sha256":  "8F629203B3D8C3F5F541F2F4E08C372B265D54C840DBB13A0A09F2ED71D0D5C2"
+                      "sha256":  "00A905CAD341F421076D72BA5578525C882F6264AAFFA5B78F977222F0990C8F"
                   }
               ]
 }

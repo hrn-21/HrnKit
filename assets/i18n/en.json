@@ -29,6 +29,7 @@
                "cancelled":  "Action cancelled.",
                "section_title":  "Title",
                "tests_label":  "Tests",
+               "items_label":  "Findings",
                "diag_label":  "Diagnosis",
                "details_title":  "Details",
                "summary_label":  "Summary",
@@ -107,16 +108,30 @@
                                          "purpose":  "Test connectivity"
                                      },
                    "NET_X_DIAG":  {
-                                      "title":  "NET X Diagnose",
-                                      "when":  "Adapter/IP/Gateway/DNS/Proxy checks",
-                                      "menu":  "Network Diagnose",
-                                      "next":  "Generate one result and one recommendation",
-                                      "purpose":  "Isolate and route the issue"
-                                  },
+                                       "title":  "NET X Diagnose",
+                                       "when":  "Adapter/IP/Gateway/DNS/Proxy checks",
+                                       "menu":  "Network Diagnose",
+                                       "next":  "Generate one result and one recommendation",
+                                       "purpose":  "Isolate and route the issue"
+                                   },
+                   "NET_IPCONFIG_ALL":  {
+                                            "title":  "IPCONFIG /ALL",
+                                            "when":  "When full network configuration is needed",
+                                            "menu":  "IP Configuration Report",
+                                            "next":  "Validate IP, DNS, and gateway values",
+                                            "purpose":  "List detailed network configuration"
+                                        },
+                   "NET_RENEW_IP":  {
+                                        "title":  "Renew IP (Release/Renew)",
+                                        "when":  "When DHCP/IP assignment is suspected",
+                                        "menu":  "Renew IP",
+                                        "next":  "Retest connectivity after renewal",
+                                        "purpose":  "Renew IP address through DHCP"
+                                    },
                    "NET_FLUSH_DNS":  {
-                                         "title":  "Flush DNS Cache",
-                                         "when":  "When DNS resolution fails",
-                                         "menu":  "Flush DNS",
+                                          "title":  "Flush DNS Cache",
+                                          "when":  "When DNS resolution fails",
+                                          "menu":  "Flush DNS",
                                          "next":  "Retest network",
                                          "purpose":  "Reset DNS cache"
                                      },

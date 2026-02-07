@@ -468,7 +468,8 @@ function Invoke-HrnHealthDiskCheckReportAction {
 function Invoke-HrnHealthServicesReportAction {
     Invoke-HrnActionRunner -Module 'HEALTH' -ModuleTitleKey 'module.health.title' -ActionId 'HEALTH_SERVICES_REPORT' -Risk 'READ' -Runner {
         $rows = Get-HrnHealthServicesState
-        $warn = @($rows | Where-Object { $_.Status -ne 'Running' -or $_.StartMode -eq 'Disabled' }).Count
+        $problemRows = @($rows | Where-Object { $_.Status -ne 'Running' -or $_.StartMode -eq 'Disabled' })
+        $warn = $problemRows.Count
         $severity = 'OK'
         if ($warn -ge 3) {
             $severity = 'CRIT'
@@ -493,11 +494,23 @@ function Invoke-HrnHealthServicesReportAction {
         foreach ($row in $rows) {
             $detail += ("{0} | Status={1} | StartMode={2}" -f $row.Name, $row.Status, $row.StartMode)
         }
+
+        $testSummary = @("Kritik servis uyarısı: $warn")
+        if ($warn -gt 0) {
+            $idx = 1
+            foreach ($row in $problemRows) {
+                $testSummary += ("{0}) {1} | Status={2} | StartMode={3}" -f $idx, $row.Name, $row.Status, $row.StartMode)
+                $idx++
+            }
+        } else {
+            $testSummary += 'Kritik servislerde sorun görünmüyor.'
+        }
+
         [pscustomobject]@{
             Success = $true
             ResultTag = $(if ($warn -gt 0) { 'HEALTH_UPDATE_COMPONENT_SUSPECT' } else { 'OK' })
             Severity = $severity
-            TestSummary = @("Kritik servis uyarısı: $warn")
+            TestSummary = $testSummary
             Outcome = @(Format-HrnSeverityOutcome -Severity $severity -Message 'Kritik servis raporu oluşturuldu.')
             Detail = $detail
             Actions = $actions
@@ -508,11 +521,17 @@ function Invoke-HrnHealthServicesReportAction {
 function Invoke-HrnHealthUpdateTriageAction {
     Invoke-HrnActionRunner -Module 'HEALTH' -ModuleTitleKey 'module.health.title' -ActionId 'HEALTH_UPDATE_TRIAGE' -Risk 'READ' -Runner {
         $triage = Get-HrnHealthUpdateTriageState
-        $issues = 0
-        if ($triage.PendingReboot) { $issues++ }
-        if (@($triage.ServiceRows | Where-Object { $_.Status -ne 'Running' -and $_.Name -eq 'wuauserv' }).Count -gt 0) { $issues++ }
-        if (@($triage.ServiceRows | Where-Object { $_.Status -ne 'Running' -and $_.Name -eq 'bits' }).Count -gt 0) { $issues++ }
-        if (@($triage.ServiceRows | Where-Object { $_.Status -ne 'Running' -and $_.Name -eq 'cryptsvc' }).Count -gt 0) { $issues++ }
+        $issueLines = @()
+        if ($triage.PendingReboot) {
+            $issueLines += 'Pending reboot: Evet'
+        }
+        foreach ($svcName in @('wuauserv', 'bits', 'cryptsvc')) {
+            $svc = @($triage.ServiceRows | Where-Object { $_.Name -eq $svcName } | Select-Object -First 1)
+            if ($svc.Count -gt 0 -and $svc[0].Status -ne 'Running') {
+                $issueLines += ("{0} | Status={1} | StartMode={2}" -f $svc[0].Name, $svc[0].Status, $svc[0].StartMode)
+            }
+        }
+        $issues = $issueLines.Count
         $severity = 'OK'
         if ($issues -ge 2) {
             $severity = 'CRIT'
@@ -545,11 +564,23 @@ function Invoke-HrnHealthUpdateTriageAction {
         }
         $detail += ("Pending reboot: {0}" -f $(if ($triage.PendingReboot) { 'Evet' } else { 'Hayır' }))
         $detail += ("Son update tarihi: {0}" -f $(if ($triage.LastUpdateDate) { $triage.LastUpdateDate.ToString('yyyy-MM-dd') } else { '-' }))
+
+        $testSummary = @("Update triage issues: $issues")
+        if ($issues -gt 0) {
+            $idx = 1
+            foreach ($issue in $issueLines) {
+                $testSummary += ("{0}) {1}" -f $idx, $issue)
+                $idx++
+            }
+        } else {
+            $testSummary += 'Update triage bulgusu yok.'
+        }
+
         [pscustomobject]@{
             Success = $true
             ResultTag = $tag
             Severity = $severity
-            TestSummary = @("Update triage issues: $issues")
+            TestSummary = $testSummary
             Outcome = @(Format-HrnSeverityOutcome -Severity $severity -Message $(if ($issues -gt 0) { 'Update bileşenlerinde şüpheli durum var.' } else { 'Update bileşenleri normal görünüyor.' }))
             Detail = $detail
             Actions = $actions

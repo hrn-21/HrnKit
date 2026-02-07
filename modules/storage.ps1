@@ -370,6 +370,7 @@ function Get-HrnStorageSnapshot {
     $drive = Get-HrnCDriveInfo
     $downloadsPath = Get-HrnDownloadsPath
     $downloadsBytes = Get-HrnSafeFolderSizeBytes -Path $downloadsPath
+    $temp = Get-HrnStorageTempInfo
     $update = Get-HrnStorageUpdateCacheInfo
     $driver = Get-HrnStorageDriverCacheInfo
     $windowsOld = Get-HrnStorageWindowsOldInfo
@@ -378,6 +379,7 @@ function Get-HrnStorageSnapshot {
         CDrive = $drive
         DownloadsPath = $downloadsPath
         DownloadsBytes = $downloadsBytes
+        TempBytes = [double]$temp.TotalBytes
         UpdateCache = $update
         DriverCache = $driver
         WindowsOld = $windowsOld
@@ -395,6 +397,10 @@ function Resolve-HrnStorageDiagTag {
 
     if ([double]$Snapshot.DownloadsBytes -ge $limits.DownloadsWarnBytes) {
         return 'STORAGE_DOWNLOADS_BLOAT'
+    }
+
+    if ([double]$Snapshot.TempBytes -ge $limits.TempWarnBytes) {
+        return 'STORAGE_APPDATA_CACHE_SUSPECT'
     }
 
     if ([double]$Snapshot.UpdateCache.TotalBytes -ge $limits.UpdateCacheWarnBytes) {
@@ -605,34 +611,7 @@ function Invoke-HrnStorageTempCleanExecuteAction {
 }
 
 function Invoke-HrnStorageTempCleanAction {
-    Invoke-HrnActionRunner -Module 'STORAGE' -ModuleTitleKey 'module.storage.title' -ActionId 'STORAGE_TEMP_CLEAN' -Risk 'READ' -Runner {
-        $limits = Get-HrnStorageThresholds
-        $info = Get-HrnStorageTempInfo
-        $severity = Get-HrnStorageSeverityByBytes -Bytes ([double]$info.TotalBytes) -WarnBytes $limits.TempWarnBytes -CritBytes $limits.TempCritBytes
-        $tag = if ($severity -eq 'OK') { 'OK' } else { 'STORAGE_APPDATA_CACHE_SUSPECT' }
-
-        $actions = @()
-        if ($severity -eq 'WARN' -or $severity -eq 'CRIT') {
-            $actions += [pscustomobject]@{
-                Key = 'A'
-                Type = 'SAFE'
-                Label = 'Geçici dosyaları temizle'
-                Handler = { Invoke-HrnStorageTempCleanExecuteAction }
-            }
-        }
-
-        [pscustomobject]@{
-            Success = $true
-            ResultTag = $tag
-            Severity = $severity
-            TestSummary = @("Temp dosya: {0}" -f $info.TotalFiles)
-            Summary = @("Toplam temp boyutu: {0}" -f (Convert-HrnBytes -Bytes ([double]$info.TotalBytes)))
-            Outcome = @(Format-HrnSeverityOutcome -Severity $severity -Message $(if ($severity -eq 'OK') { 'Temp boyutu normal, temizleme gerekmiyor.' } else { 'Temp boyutu yüksek.' }))
-            NextSteps = @($(if ($severity -eq 'OK') { 'Ek işlem gerekmiyor.' } else { 'A ile güvenli temizlik başlatabilirsiniz.' }))
-            Detail = $info.Detail
-            Actions = $actions
-        }
-    }
+    Invoke-HrnStorageTempCleanExecuteAction
 }
 
 function Invoke-HrnStorageRecycleShortcutAction {
@@ -986,13 +965,14 @@ function Invoke-HrnStorageXDiagAction {
         $tag = Resolve-HrnStorageDiagTag -Snapshot $snapshot
         $cFree = if ($snapshot.CDrive) { "{0}%" -f [int]$snapshot.CDrive.FreePercent } else { '-' }
         $downloads = Convert-HrnBytes -Bytes $snapshot.DownloadsBytes
+        $tempBytes = Convert-HrnBytes -Bytes $snapshot.TempBytes
         $updateCache = Convert-HrnBytes -Bytes $snapshot.UpdateCache.TotalBytes
         $driverCache = Convert-HrnBytes -Bytes $snapshot.DriverCache.TotalBytes
         $windowsOld = if ($snapshot.WindowsOld.Exists) { Convert-HrnBytes -Bytes $snapshot.WindowsOld.Bytes } else { 'Yok' }
         [pscustomobject]@{
             Success = $true
             ResultTag = $tag
-            TestSummary = @("C: boş=$cFree | Downloads=$downloads | UpdateCache=$updateCache | DriverCache=$driverCache | Windows.old=$windowsOld")
+            TestSummary = @("C: boş=$cFree | Downloads=$downloads | Temp=$tempBytes | UpdateCache=$updateCache | DriverCache=$driverCache | Windows.old=$windowsOld")
             Summary = @("Storage X_DIAG tek tag üretti: $tag")
             Outcome = @(Format-HrnSeverityOutcome -Severity (Get-HrnResultSeverity -ResultTag $tag -Success $true) -Message (T ("result.{0}.status" -f $tag)))
             NextSteps = @((T ("result.{0}.next" -f $tag)))
