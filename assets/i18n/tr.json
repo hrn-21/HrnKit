@@ -1,0 +1,827 @@
+﻿{
+    "app":  {
+                "name":  "HrnKit"
+            },
+    "ui":  {
+               "when_label":  "Ne zaman?",
+               "action_next_label":  "Sonraki:",
+               "result_next_label":  "Sonuç -\u003e Sonraki adım:",
+               "status_label":  "Durum:",
+               "cause_label":  "Muhtemel neden:",
+               "next_label":  "Önerilen adım:",
+               "menu_prompt":  "Seçiminiz",
+               "press_any":  "Devam için Enter",
+               "keys":  "Kısayollar: X=Teşhis | A=Güvenli | R=Riskli | L=Log | H=Yardım | 0=Geri | Q=Çıkış",
+               "shortcuts_prefix":  "Kısayollar:",
+               "readonly":  "LIMITED_READONLY: güvenli/riskli işlemler devre dışı",
+               "help":  "1-9: Seçim | X: Teşhis | A: Güvenli | R: Riskli | L: Log | H: Yardım | 0: Geri | Q: Çıkış",
+               "stub":  "Bu işlem şu an kullanılamıyor.",
+               "ping_gateway":  "Gateway",
+               "ping_public":  "1.1.1.1",
+               "ping_domain":  "Domain",
+               "ok":  "OK",
+               "fail":  "HATA",
+               "log_path":  "Log yolu:",
+               "not_available":  "Bu işlem şu an kullanılamıyor.",
+               "invalid_choice":  "Geçersiz seçim.",
+               "back":  "Geri",
+               "quit":  "Çıkış",
+               "cancelled":  "İşlem iptal edildi.",
+               "section_title":  "Başlık",
+               "tests_label":  "Testler",
+               "diag_label":  "Teşhis",
+               "details_title":  "Detay",
+               "summary_label":  "Özet",
+               "next_steps_label":  "Sonraki adım",
+               "footer_label":  "Alt bar",
+               "shortcuts_bar":  "Kısayollar: D=Detay | Enter=Devam | 0=Geri | Q=Çıkış",
+               "completed":  "Tamamlandı.",
+               "target_label":  "Hedef",
+               "working":  "Çalışıyor...",
+               "duration_label":  "Süre",
+               "result_label":  "Sonuç",
+               "actions_label":  "Eylem",
+               "error_short":  "İşlem sırasında hata oluştu.",
+               "error_log_hint":  "Detay için log dosyasını açın.",
+               "cancel":  "İptal",
+               "option_prompt":  "Seçiminiz",
+               "risk_note":  "Not: Riskli işlem için çift onay + admin gerekebilir."
+           },
+    "shortcut":  {
+                     "x":  "Teşhis",
+                     "a":  "Güvenli",
+                     "r":  "Riskli",
+                     "l":  "Log",
+                     "h":  "Yardım",
+                     "0":  "Geri",
+                     "q":  "Çıkış"
+                 },
+    "module":  {
+                   "main":  {
+                                "title":  "Ana Menü"
+                            },
+                   "net":  {
+                               "title":  "Ağ \u0026 İnternet"
+                           },
+                   "perf":  {
+                                "title":  "Performans \u0026 Donma"
+                            },
+                   "storage":  {
+                                   "title":  "Depolama \u0026 Temizlik"
+                               },
+                   "health":  {
+                                  "title":  "Sistem Sağlığı"
+                              },
+                   "apps":  {
+                                "title":  "Uygulamalar"
+                            },
+                   "dev":  {
+                               "title":  "Aygıtlar"
+                           },
+                   "logs":  {
+                                "title":  "Log \u0026 Rapor"
+                            }
+               },
+    "net":  {
+                "gateway_meta":  "Gateway arayüzü: {0} | Metrik: {1}",
+                "gateway_icmp_block_note":  "Not: Gateway ping engelli olabilir (ICMP filtre).",
+                "public_icmp_block_note":  "Not: 1.1.1.1 ICMP engelli olabilir.",
+                "detail_interface":  "Seçilen arayüz",
+                "detail_gateway":  "Gateway IP",
+                "detail_dns":  "DNS listesi",
+                "detail_targets":  "Kullanılan hedefler",
+                "detail_raw":  "Ham çıktı",
+                "tracert_outcome_fail":  "Rota testi başarısız. İnternet hattı veya ara ağda kopma olabilir.",
+                "tracert_outcome_ok":  "Rota testi tamamlandı. Hedefe erişim görüldü.",
+                "pingpack_outcome_ok":  "Bağlantı testi başarılı. Sorun ağ katmanında görünmüyor.",
+                "pingpack_outcome_local_fail":  "Gateway erişilemiyor. Kablo/Wi-Fi bağlantınızı kontrol edin.",
+                "pingpack_outcome_dns_fail":  "DNS çözümleme başarısız. DNS ayarlarını veya önbelleği kontrol edin.",
+                "pingpack_outcome_wan_fail":  "Dış hat erişimi başarısız. Modem/ISP durumunu kontrol edin."
+            },
+    "action":  {
+                   "NET_PING_PACK":  {
+                                         "title":  "NET Ping Pack",
+                                         "when":  "Gateway -\u003e 1.1.1.1 -\u003e domain ping",
+                                         "menu":  "Ping Paketi",
+                                         "next":  "Sonuca göre yönlendir",
+                                         "purpose":  "Bağlantıyı test et"
+                                     },
+                   "NET_X_DIAG":  {
+                                      "title":  "NET X Teşhis",
+                                      "when":  "Adaptör/IP/Gateway/DNS/Proxy kontrolü",
+                                      "menu":  "Ağ Teşhis",
+                                      "next":  "Tek sonuç ve öneri üretir",
+                                      "purpose":  "Sorunu ayrıştır ve yönlendir"
+                                  },
+                   "NET_FLUSH_DNS":  {
+                                         "title":  "DNS Önbelleği Temizle",
+                                         "when":  "DNS çözümleme sorunlarında",
+                                         "menu":  "DNS Temizle",
+                                         "next":  "Tekrar internet testini çalıştır",
+                                         "purpose":  "DNS önbelleğini sıfırla"
+                                     },
+                   "NET_NSLOOKUP":  {
+                                        "title":  "NSLOOKUP Testi",
+                                        "when":  "Domain DNS sorgusu gerektiğinde",
+                                        "menu":  "DNS Test",
+                                        "next":  "DNS sonucuna göre yönlendir",
+                                        "purpose":  "Alan adı çözümlemesini kontrol et"
+                                    },
+                   "NET_PROXY_CHECK":  {
+                                           "title":  "Proxy Kontrol",
+                                           "when":  "Proxy kaynaklı erişim şüphesinde",
+                                           "menu":  "Proxy Kontrol",
+                                           "next":  "Gerekirse direct ayarla",
+                                           "purpose":  "Proxy ayarlarını kontrol et"
+                                       },
+                   "NET_PROXY_SET_DIRECT":  {
+                                                "title":  "Proxy Direct Ayarla",
+                                                "when":  "Proxy erişimi engelliyorsa",
+                                                "menu":  "Proxy Kapat",
+                                                "next":  "Ağ testini tekrar çalıştır",
+                                                "purpose":  "Doğrudan bağlantıya al"
+                                            },
+                   "NET_STACK_RESET":  {
+                                           "title":  "Ağ Yığını Reset",
+                                           "when":  "İleri seviye ağ arızalarında",
+                                           "menu":  "Ağ Reset (Riskli)",
+                                           "next":  "İşlem sonrası yeniden başlatma önerilir",
+                                           "purpose":  "Ağ yığınını sıfırla"
+                                       },
+                   "LOG_OPEN_FOLDER":  {
+                                           "title":  "Log Klasörünü Aç",
+                                           "when":  "Log dosyalarına erişmek istediğinizde",
+                                           "menu":  "Log Klasörü",
+                                           "next":  "İlgili log dosyasını inceleyin",
+                                           "purpose":  "Log dosyalarını aç"
+                                       },
+                   "LOG_LAST_SUMMARY":  {
+                                            "title":  "Son Log Özeti",
+                                            "when":  "Sonucun kısa özetini görmek istediğinizde",
+                                            "menu":  "Son Log Özeti",
+                                            "next":  "Önerilen adımı uygulayın",
+                                            "purpose":  "Son sonucu hızlı göster"
+                                        },
+                   "LOG_EXPORT_LAST":  {
+                                           "title":  "Son Logu Export Et",
+                                           "when":  "Logu USB\u0027ye aktarmak istediğinizde",
+                                           "menu":  "Son Logu Dışa Aktar",
+                                           "next":  "USB hedefini doğrulayın",
+                                           "purpose":  "Logu USBye kopyala"
+                                       },
+                   "PERF_X_DIAG":  {
+                                       "title":  "PERF X Teşhis",
+                                       "when":  "CPU/RAM/Disk hızlı özeti",
+                                       "menu":  "Performans Teşhis",
+                                       "next":  "Sonuca göre performans adımı seç",
+                                       "purpose":  "Takılma nedenini ayrıştır"
+                                   },
+                   "STORAGE_BIG_FOLDERS_REPORT":  {
+                                                      "title":  "Büyük Klasörler Raporu",
+                                                      "when":  "Hızlı alan analizi gerektiğinde",
+                                                      "menu":  "Büyük Klasörler Raporu",
+                                                      "next":  "En büyük klasörden başlayın",
+                                                      "purpose":  "En çok yer kaplayanları listele"
+                                                  },
+                   "HEALTH_SERVICES_REPORT":  {
+                                                  "title":  "Servis Durum Raporu",
+                                                  "when":  "Kritik servis durumu gerektiğinde",
+                                                  "menu":  "Servis Durum Raporu",
+                                                  "next":  "Duran servisleri inceleyin",
+                                                  "purpose":  "Kritik servisleri denetle"
+                                              },
+                   "DEV_MIC_PRIVACY_SHORTCUT":  {
+                                                    "title":  "Mikrofon Gizliliği",
+                                                    "when":  "Mikrofon erişimi engelliyse",
+                                                    "menu":  "Mikrofon Gizliliği",
+                                                    "next":  "Gizlilik izinlerini açın",
+                                                    "purpose":  "Mikrofon izinlerini kontrol et"
+                                                },
+                   "APPS_INSTALLER_TRIAGE":  {
+                                                 "title":  "Kurulum Teşhis",
+                                                 "when":  "Kurulum hatalarında",
+                                                 "menu":  "Kurulum Teşhis",
+                                                 "next":  "Installer loglarını inceleyin",
+                                                 "purpose":  "Installer hatalarını incele"
+                                             },
+                   "PERF_STARTUP_SHORTCUT":  {
+                                                 "title":  "Başlangıç Uygulamaları",
+                                                 "when":  "Açılış yavaşlığı yaşandığında",
+                                                 "menu":  "Başlangıç Uygulamaları",
+                                                 "next":  "Yüksek etkili uygulamaları azaltın",
+                                                 "purpose":  "Başlangıç etkisini incele"
+                                             },
+                   "APPS_APPS_FEATURES_SHORTCUT":  {
+                                                       "title":  "Uygulamalar ve Özellikler",
+                                                       "when":  "Program yönetimi gerektiğinde",
+                                                       "menu":  "Uygulamalar ve Özellikler",
+                                                       "next":  "Kaldırma/onarım adımını açın",
+                                                       "purpose":  "Yüklü uygulamaları yönet"
+                                                   },
+                   "STORAGE_WINDOWS_CLEAN_SHORTCUT":  {
+                                                          "title":  "Disk Temizleme",
+                                                          "when":  "Windows yerleşik temizlik gerektiğinde",
+                                                          "menu":  "Disk Temizleme",
+                                                          "next":  "Sistem dosyası temizliğini açın",
+                                                          "purpose":  "Windows temizliği ekranını aç"
+                                                      },
+                   "DEV_AUDIO_SERVICES_REFRESH":  {
+                                                      "title":  "Ses Servislerini Yenile",
+                                                      "when":  "Ses servisleri kilitlendiğinde",
+                                                      "menu":  "Ses Servislerini Yenile",
+                                                      "next":  "Ses çıkışını tekrar test edin",
+                                                      "purpose":  "Ses servislerini yeniden başlat"
+                                                  },
+                   "HEALTH_UPDATE_TRIAGE":  {
+                                                "title":  "Update Teşhis",
+                                                "when":  "Windows Update sorunlarında",
+                                                "menu":  "Update Teşhis",
+                                                "next":  "Cache ve servis durumunu doğrulayın",
+                                                "purpose":  "Güncelleme sorununu ön incele"
+                                            },
+                   "PERF_EVENT_ERRORS_SHORTCUT":  {
+                                                      "title":  "Hata Olayları",
+                                                      "when":  "Sistem hata izi gerektiğinde",
+                                                      "menu":  "Hata Olayları",
+                                                      "next":  "Kritik hata kayıtlarını inceleyin",
+                                                      "purpose":  "Kritik olayları hızlı aç"
+                                                  },
+                   "DEV_X_DIAG":  {
+                                      "title":  "Aygıt Teşhis",
+                                      "when":  "Aygıt arızası belirtisinde",
+                                      "menu":  "Aygıt Teşhis",
+                                      "next":  "Sürücü/hardware ayrıştırması yap",
+                                      "purpose":  "Aygıt sorununu ayrıştır"
+                                  },
+                   "PERF_RAM_PRESSURE":  {
+                                             "title":  "RAM Baskısı",
+                                             "when":  "Bellek yetersizliği şüphesinde",
+                                             "menu":  "RAM Baskısı",
+                                             "next":  "Bellek tüketen süreçleri inceleyin",
+                                             "purpose":  "Bellek doluluk durumunu ölç"
+                                         },
+                   "DEV_USB_TRIAGE":  {
+                                          "title":  "USB Teşhis",
+                                          "when":  "USB aygıtı tanınmıyorsa",
+                                          "menu":  "USB Teşhis",
+                                          "next":  "Port ve sürücü adımlarını uygulayın",
+                                          "purpose":  "USB tanıma sorununu incele"
+                                      },
+                   "PERF_DISK_PRESSURE":  {
+                                              "title":  "Disk Baskısı",
+                                              "when":  "Disk gecikmesi hissedildiğinde",
+                                              "menu":  "Disk Baskısı",
+                                              "next":  "Disk kuyruğunu ve yoğunluğu kontrol edin",
+                                              "purpose":  "Disk kuyruk ve kullanımını kontrol et"
+                                          },
+                   "APPS_WSRESET":  {
+                                        "title":  "WSReset",
+                                        "when":  "Store bileşeni bozulduğunda",
+                                        "menu":  "Store Sıfırla",
+                                        "next":  "Store davranışını tekrar test edin",
+                                        "purpose":  "Microsoft Store önbelleğini temizle"
+                                    },
+                   "HEALTH_SYSINFO":  {
+                                          "title":  "Sistem Bilgisi",
+                                          "when":  "Temel sistem envanteri gerektiğinde",
+                                          "menu":  "Sistem Bilgisi",
+                                          "next":  "Sürüm/derleme bilgilerini doğrula",
+                                          "purpose":  "Temel sistem özetini göster"
+                                      },
+                   "PERF_UPTIME_INFO":  {
+                                            "title":  "Çalışma Süresi",
+                                            "when":  "Yeniden başlatma ihtiyacını değerlendirirken",
+                                            "menu":  "Çalışma Süresi",
+                                            "next":  "Uzun uptime ise restart planlayın",
+                                            "purpose":  "Sistem uptime bilgisini göster"
+                                        },
+                   "HEALTH_SFC_SCAN":  {
+                                           "title":  "SFC Taraması",
+                                           "when":  "Sistem dosyası bozulması şüphesinde",
+                                           "menu":  "SFC Taraması",
+                                           "next":  "Bulguya göre DISM adımına geçin",
+                                           "purpose":  "Sistem dosyalarını doğrula"
+                                       },
+                   "DEV_DRIVER_ERRORS_SHORTCUT":  {
+                                                      "title":  "Sürücü Hataları",
+                                                      "when":  "Sürücü çakışması şüphesinde",
+                                                      "menu":  "Sürücü Hataları",
+                                                      "next":  "Hata kayıtlarını inceleyin",
+                                                      "purpose":  "Sürücü hata izini aç"
+                                                  },
+                   "APPS_CRASH_SUMMARY_SHORTCUT":  {
+                                                       "title":  "Çökme Özeti",
+                                                       "when":  "Çökme kaydı analizi için",
+                                                       "menu":  "Çökme Özeti",
+                                                       "next":  "Tekrarlayan hatayı inceleyin",
+                                                       "purpose":  "Son çökme kayıtlarını aç"
+                                                   },
+                   "STORAGE_DRIVER_CACHE_REPORT":  {
+                                                       "title":  "Driver Cache Raporu",
+                                                       "when":  "Sürücü kalıntısı şüphesinde",
+                                                       "menu":  "Driver Cache Raporu",
+                                                       "next":  "Gereksiz paketleri belirleyin",
+                                                       "purpose":  "Sürücü kalıntılarını raporla"
+                                                   },
+                   "DEV_CAMERA_PRIVACY_SHORTCUT":  {
+                                                       "title":  "Kamera Gizliliği",
+                                                       "when":  "Kamera erişimi engelliyse",
+                                                       "menu":  "Kamera Gizliliği",
+                                                       "next":  "Gizlilik izinlerini açın",
+                                                       "purpose":  "Kamera izinlerini kontrol et"
+                                                   },
+                   "STORAGE_RECYCLE_SHORTCUT":  {
+                                                    "title":  "Geri Dönüşüm Kutusu",
+                                                    "when":  "Silinen dosyaları kontrol etmek istediğinizde",
+                                                    "menu":  "Geri Dönüşüm Kutusu",
+                                                    "next":  "Gereksiz dosyaları kalıcı silin",
+                                                    "purpose":  "Klasörü aç"
+                                                },
+                   "PERF_RESTART_EXPLORER":  {
+                                                 "title":  "Explorer Yeniden Başlat",
+                                                 "when":  "Masaüstü kabuğu takıldığında",
+                                                 "menu":  "Explorer Yeniden Başlat",
+                                                 "next":  "Arayüz toparlandı mı doğrulayın",
+                                                 "purpose":  "Masaüstü kabuğunu yenile"
+                                             },
+                   "HEALTH_DISM_RESTORE":  {
+                                               "title":  "DISM Onarım",
+                                               "when":  "Bileşen deposu bozuksa",
+                                               "menu":  "DISM Onarım",
+                                               "next":  "Onarım sonrası SFC tekrar edin",
+                                               "purpose":  "Bileşen deposunu onar"
+                                           },
+                   "DEV_MIC_INPUT_SHORTCUT":  {
+                                                  "title":  "Mikrofon Girişi",
+                                                  "when":  "Mikrofon algılanmıyorsa",
+                                                  "menu":  "Mikrofon Girişi",
+                                                  "next":  "Doğru giriş aygıtını seçin",
+                                                  "purpose":  "Varsayılan mikrofonu kontrol et"
+                                              },
+                   "APPS_WINDOWS_SECURITY_SHORTCUT":  {
+                                                          "title":  "Windows Güvenliği",
+                                                          "when":  "Koruma ayarı kontrolünde",
+                                                          "menu":  "Windows Güvenliği",
+                                                          "next":  "Güvenlik durumunu doğrulayın",
+                                                          "purpose":  "Güvenlik merkezini aç"
+                                                      },
+                   "HEALTH_EVENT_ERRORS_SUMMARY":  {
+                                                       "title":  "Olay Hata Özeti",
+                                                       "when":  "Sistem olay hatalarını hızlı görmek için",
+                                                       "menu":  "Olay Hata Özeti",
+                                                       "next":  "Tekrarlayan hatayı hedefleyin",
+                                                       "purpose":  "Son sistem hatalarını listele"
+                                                   },
+                   "STORAGE_UPDATE_CACHE_REPORT":  {
+                                                       "title":  "Update Cache Raporu",
+                                                       "when":  "Güncelleme cache alanını ölçmek için",
+                                                       "menu":  "Update Cache Raporu",
+                                                       "next":  "Gerekirse cache temizliğine yönelin",
+                                                       "purpose":  "Update cache boyutunu göster"
+                                                   },
+                   "HEALTH_X_DIAG":  {
+                                         "title":  "Sistem Teşhis",
+                                         "when":  "Genel sistem kararsızlığında",
+                                         "menu":  "Sistem Teşhis",
+                                         "next":  "Kök nedeni ayrıştır",
+                                         "purpose":  "Sistem hatasını ayrıştır"
+                                     },
+                   "DEV_AUDIO_OUTPUT_SHORTCUT":  {
+                                                     "title":  "Ses Çıkışı Ayarı",
+                                                     "when":  "Ses çıkışı yanlışsa",
+                                                     "menu":  "Ses Çıkışı Ayarı",
+                                                     "next":  "Doğru çıkış aygıtını seçin",
+                                                     "purpose":  "Varsayılan çıkışı kontrol et"
+                                                 },
+                   "HEALTH_UPDATE_RESET_COMPONENTS":  {
+                                                          "title":  "Update Reset",
+                                                          "when":  "Update bileşenleri kilitlendiğinde",
+                                                          "menu":  "Update Reset (Riskli)",
+                                                          "next":  "İşlem sonrası sistemi yeniden başlatın",
+                                                          "purpose":  "Update bileşenlerini sıfırla"
+                                                      },
+                   "PERF_CPU_TOP":  {
+                                        "title":  "CPU Yoğun Süreçler",
+                                        "when":  "Yüksek CPU kullanımında",
+                                        "menu":  "CPU Yoğun Süreçler",
+                                        "next":  "En yoğun süreçleri inceleyin",
+                                        "purpose":  "En çok CPU kullananları listele"
+                                    },
+                   "NET_TRACERT":  {
+                                       "title":  "Rota Testi",
+                                       "when":  "Yol üzeri gecikme/kopma şüphesinde",
+                                       "menu":  "Rota Test",
+                                       "next":  "Kopma olan adımı incele",
+                                       "purpose":  "Kopma noktasını göster"
+                                   },
+                   "HEALTH_DISK_CHECK_REPORT":  {
+                                                    "title":  "Disk Hata Raporu",
+                                                    "when":  "Disk hatası belirtilerinde",
+                                                    "menu":  "Disk Hata Raporu",
+                                                    "next":  "Gerekirse chkdsk planlayın",
+                                                    "purpose":  "Disk hata durumunu kontrol et"
+                                                },
+                   "HEALTH_UPDATE_SETTINGS_SHORTCUT":  {
+                                                           "title":  "Update Ayarları",
+                                                           "when":  "Update ekranına hızlı erişimde",
+                                                           "menu":  "Update Ayarları",
+                                                           "next":  "Hata kodunu not edin",
+                                                           "purpose":  "Windows Update ekranını aç"
+                                                       },
+                   "APPS_APP_STATUS_SUMMARY":  {
+                                                   "title":  "Uygulama Durum Özeti",
+                                                   "when":  "Genel uygulama durumunu görmek için",
+                                                   "menu":  "Uygulama Durum Özeti",
+                                                   "next":  "Sorunlu uygulamayı seçin",
+                                                   "purpose":  "Temel durum bilgisini göster"
+                                               },
+                   "DEV_BLUETOOTH_SHORTCUT":  {
+                                                  "title":  "Bluetooth Ayarı",
+                                                  "when":  "Bluetooth bağlantı sorunu varsa",
+                                                  "menu":  "Bluetooth Ayarı",
+                                                  "next":  "Adaptör açık mı doğrulayın",
+                                                  "purpose":  "Bluetooth durumunu kontrol et"
+                                              },
+                   "STORAGE_DOWNLOADS_TOP":  {
+                                                 "title":  "İndirilenler Analizi",
+                                                 "when":  "Downloads klasörü hızla büyüdüğünde",
+                                                 "menu":  "İndirilenler Analizi",
+                                                 "next":  "Gereksiz büyük dosyaları temizleyin",
+                                                 "purpose":  "Büyük dosyaları listele"
+                                             },
+                   "HEALTH_CHKDSK_SCHEDULE":  {
+                                                  "title":  "CHKDSK Planla",
+                                                  "when":  "Disk hatası düzeltmesi gerektiğinde",
+                                                  "menu":  "CHKDSK Planla (Riskli)",
+                                                  "next":  "Bir sonraki açılışta kontrolü çalıştırın",
+                                                  "purpose":  "Açılışta disk denetimi planla"
+                                              },
+                   "STORAGE_TEMP_CLEAN":  {
+                                              "title":  "Geçici Dosyaları Temizle",
+                                              "when":  "Geçici dosyalar alan tüketiyorsa",
+                                              "menu":  "Geçici Dosyaları Temizle",
+                                              "next":  "Alan kazanımını doğrula",
+                                              "purpose":  "Temp klasörünü temizle"
+                                          },
+                   "APPS_CACHE_LOCATIONS_SHORTCUT":  {
+                                                         "title":  "Önbellek Konumları",
+                                                         "when":  "Cache temizliği planlanırken",
+                                                         "menu":  "Önbellek Konumları",
+                                                         "next":  "Büyük cache noktalarını doğrulayın",
+                                                         "purpose":  "Önbellek klasörlerini göster"
+                                                     },
+                   "APPS_BROWSER_TRIAGE":  {
+                                               "title":  "Tarayıcı Teşhis",
+                                               "when":  "Web uygulaması sorunlarında",
+                                               "menu":  "Tarayıcı Teşhis",
+                                               "next":  "Eklenti/proxy etkisini kontrol edin",
+                                               "purpose":  "Tarayıcı kaynaklı sorunu kontrol et"
+                                           },
+                   "APPS_X_DIAG":  {
+                                       "title":  "Uygulama Teşhis",
+                                       "when":  "Uygulama kararsızlığında",
+                                       "menu":  "Uygulama Teşhis",
+                                       "next":  "Çökme/bağımlılık kök nedenini ayır",
+                                       "purpose":  "Uygulama sorununu ayrıştır"
+                                   },
+                   "STORAGE_WINDOWSOLD_REPORT":  {
+                                                     "title":  "Windows.old Kontrol",
+                                                     "when":  "Upgrade sonrası alan geri kazanımı için",
+                                                     "menu":  "Windows.old Kontrol",
+                                                     "next":  "Silmeden önce doğrulama yapın",
+                                                     "purpose":  "Windows.old var mı bak"
+                                                 },
+                   "STORAGE_X_DIAG":  {
+                                          "title":  "Depolama Teşhis",
+                                          "when":  "Depolama sorunu ve şişme şüphesinde",
+                                          "menu":  "Depolama Teşhis",
+                                          "next":  "Büyük alan tüketimini ayrıştır",
+                                          "purpose":  "Yer kaplayanları ve riskleri bul"
+                                      },
+                   "DEV_DEVICE_STATUS_SUMMARY":  {
+                                                     "title":  "Aygıt Durum Özeti",
+                                                     "when":  "Aygıt hatalarını toplu görmek için",
+                                                     "menu":  "Aygıt Durum Özeti",
+                                                     "next":  "Sorunlu aygıtı hedefleyin",
+                                                     "purpose":  "Aygıt hatalarını listele"
+                                                 },
+                   "PERF_FAST_SUMMARY":  {
+                                             "title":  "Hızlı Performans Özeti",
+                                             "when":  "Sistemin anlık yükünü görmek için",
+                                             "menu":  "Hızlı Özet",
+                                             "next":  "Darboğazı hızlı tespit edin",
+                                             "purpose":  "CPU RAM Disk özetini göster"
+                                         },
+                   "DEV_DEVICE_MANAGER_SHORTCUT":  {
+                                                       "title":  "Aygıt Yöneticisi",
+                                                       "when":  "Sürücü/aygıt yönetimi için",
+                                                       "menu":  "Aygıt Yöneticisi",
+                                                       "next":  "Sarı ünlemli aygıtları kontrol edin",
+                                                       "purpose":  "Aygıt yöneticisini aç"
+                                                   },
+                   "STORAGE_DISK_SUMMARY":  {
+                                                "title":  "Disk Özeti",
+                                                "when":  "Disk doluluk durumunu görmek istediğinizde",
+                                                "menu":  "Disk Özeti",
+                                                "next":  "Kritik sürücüyü belirleyin",
+                                                "purpose":  "Boş alanı ve sürücüleri göster"
+                                            }
+               },
+    "result":  {
+                   "OK":  {
+                              "status":  "İşlem başarılı",
+                              "cause":  "Komut beklenen şekilde tamamlandı",
+                              "next":  "Gerekirse detay ekranını veya logu kontrol edin"
+                          },
+                   "NET_NO_ACTIVE_ADAPTER":  {
+                                                 "status":  "Aktif ağ bağdaştırıcısı yok",
+                                                 "cause":  "Wi-Fi kapalı veya ağ kablosu takılı değil",
+                                                 "next":  "Wi-Fi\u0027yi açın veya kablo/portu kontrol edin"
+                                             },
+                   "NET_DHCP_NO_IP":  {
+                                          "status":  "IP alınamıyor",
+                                          "cause":  "DHCP yanıtı yok veya ağda IP çakışması var",
+                                          "next":  "Modem/router\u0027ı kontrol edin, IP yenilemeyi deneyin"
+                                      },
+                   "NET_LOCAL_LINK_FAIL":  {
+                                               "status":  "Yerel bağlantı sorunlu",
+                                               "cause":  "Gateway erişilemiyor",
+                                               "next":  "Kablo/port/modem bağlantısını kontrol edin"
+                                           },
+                   "NET_WAN_OR_ISP_FAIL":  {
+                                               "status":  "İnternete çıkış yok",
+                                               "cause":  "ISP hattı veya modem bağlantısı sorunlu olabilir",
+                                               "next":  "Modemi yeniden başlatın, ISP ile kontrol edin"
+                                           },
+                   "NET_DNS_FAIL":  {
+                                        "status":  "DNS çözümleme başarısız",
+                                        "cause":  "DNS sunucusuna erişilemiyor",
+                                        "next":  "DNS\u0027i değiştirin veya DNS önbelleğini temizleyin"
+                                    },
+                   "NET_PROXY_SUSPECT":  {
+                                             "status":  "Proxy ayarı şüpheli",
+                                             "cause":  "Proxy yapılandırması erişimi engelliyor olabilir",
+                                             "next":  "Proxy\u0027yi kapatın veya otomatiğe alın"
+                                         },
+                   "NET_CAPTIVE_PORTAL_SUSPECT":  {
+                                                      "status":  "Captive portal şüpheli",
+                                                      "cause":  "Ağ giriş sayfası doğrulama istiyor olabilir",
+                                                      "next":  "Tarayıcı ile giriş sayfasını açıp doğrulayın"
+                                                  },
+                   "NET_OK_BUT_WEB_FAIL":  {
+                                               "status":  "Temel ağ kontrolleri iyi",
+                                               "cause":  "Uygulama, güvenlik yazılımı veya filtre kaynaklı olabilir",
+                                               "next":  "Tarayıcı/uygulama ve güvenlik yazılımını kontrol edin"
+                                           },
+                   "PERF_NORMAL_RESOURCES_BUT_HANGS":  {
+                                                           "status":  "Kaynaklar normal görünüyor",
+                                                           "cause":  "Aralıklı takılma davranışı olabilir",
+                                                           "next":  "Detaylı performans adımlarını izleyin"
+                                                       },
+                   "STORAGE_NO_CLEAR_BLOAT":  {
+                                                  "status":  "Belirgin depolama şişmesi yok",
+                                                  "cause":  "Açık bir büyük yük tespit edilmedi",
+                                                  "next":  "Detay raporları kontrol edin"
+                                              },
+                   "HEALTH_NO_CLEAR_SYSTEM_FAULT":  {
+                                                        "status":  "Net sistem kök nedeni bulunamadı",
+                                                        "cause":  "Belirti çoklu bileşen kaynaklı olabilir",
+                                                        "next":  "SFC/DISM ve event kayıtlarını inceleyin"
+                                                    },
+                   "APPS_NO_CLEAR_APP_ROOT_CAUSE":  {
+                                                        "status":  "Net uygulama kök nedeni bulunamadı",
+                                                        "cause":  "Sorun bağımlılık veya uygulama özelinde olabilir",
+                                                        "next":  "Uygulama triage adımlarını izleyin"
+                                                    },
+                   "DEV_NO_CLEAR_DEVICE_ROOT_CAUSE":  {
+                                                          "status":  "Net aygıt kök nedeni bulunamadı",
+                                                          "cause":  "Aygıt veya sürücü davranışı aralıklı olabilir",
+                                                          "next":  "Aygıt yöneticisi ve sürücü izini kontrol edin"
+                                                      },
+                   "PERF_LOW_DISK_SPACE":  {
+                                               "status":  "Disk alanı kritik",
+                                               "cause":  "C: sürücüsünde boş alan kritik seviyede düşük.",
+                                               "next":  "Depolama temizliği yapın ve büyük dosyaları kaldırın."
+                                           },
+                   "PERF_CPU_PRESSURE":  {
+                                             "status":  "CPU baskısı yüksek",
+                                             "cause":  "İşlemci kullanımı uzun süre yüksek seyrediyor.",
+                                             "next":  "CPU kullanan süreçleri kapatıp yeniden test edin."
+                                         },
+                   "PERF_MEMORY_PRESSURE":  {
+                                                "status":  "Bellek baskısı yüksek",
+                                                "cause":  "Kullanılabilir RAM düşük.",
+                                                "next":  "Yüksek bellek kullanan uygulamaları kapatın."
+                                            },
+                   "PERF_DISK_PRESSURE":  {
+                                              "status":  "Disk baskısı yüksek",
+                                              "cause":  "Disk I/O veya boş alan durumu performansı düşürüyor.",
+                                              "next":  "Disk kullanımını azaltın ve boş alan açın."
+                                          },
+                   "PERF_SHELL_HANG_SUSPECT":  {
+                                                   "status":  "Kabuk yanıtı şüpheli",
+                                                   "cause":  "Explorer veya shell bileşeninde kilitlenme olabilir.",
+                                                   "next":  "Explorer yeniden başlatma ve başlangıç uygulama kontrolü yapın."
+                                               },
+                   "STORAGE_LOW_SPACE":  {
+                                             "status":  "Depolama alanı düşük",
+                                             "cause":  "C: sürücüsünde boş alan az.",
+                                             "next":  "Büyük dosyaları temizleyin veya taşıyın."
+                                         },
+                   "STORAGE_DOWNLOADS_BLOAT":  {
+                                                   "status":  "Downloads klasörü şişmiş",
+                                                   "cause":  "İndirilenler klasörü yüksek alan kullanıyor.",
+                                                   "next":  "Downloads içindeki büyük dosyaları gözden geçirin."
+                                               },
+                   "STORAGE_APPDATA_CACHE_SUSPECT":  {
+                                                         "status":  "Uygulama cache birikmiş",
+                                                         "cause":  "AppData altındaki önbellek dosyaları büyümüş olabilir.",
+                                                         "next":  "Uygulama cache klasörlerini kontrollü temizleyin."
+                                                     },
+                   "STORAGE_UPDATE_CACHE_SUSPECT":  {
+                                                        "status":  "Update cache yüksek",
+                                                        "cause":  "Windows Update cache boyutu yüksek.",
+                                                        "next":  "Update cache raporuna göre temizlik planlayın."
+                                                    },
+                   "STORAGE_DRIVER_INSTALLER_CACHE_SUSPECT":  {
+                                                                  "status":  "Driver kurulum cache yüksek",
+                                                                  "cause":  "Eski driver kurulum paketleri alan kaplıyor.",
+                                                                  "next":  "Kullanmadığınız driver kurulum dosyalarını kaldırın."
+                                                              },
+                   "STORAGE_WINDOWSOLD_PRESENT":  {
+                                                      "status":  "Windows.old mevcut",
+                                                      "cause":  "Windows.old klasörü depolama alanı kullanıyor.",
+                                                      "next":  "Gerekli değilse Disk Temizleme ile kaldırın."
+                                                  },
+                   "HEALTH_SYSTEM_FILES_SUSPECT":  {
+                                                       "status":  "Sistem dosyası şüphesi",
+                                                       "cause":  "Bozulmuş sistem dosyaları belirtisi var.",
+                                                       "next":  "SFC ve gerekirse DISM onarımını çalıştırın."
+                                                   },
+                   "HEALTH_SYSTEM_FILES_FIXED":  {
+                                                     "status":  "Sistem dosyaları onarıldı",
+                                                     "cause":  "SFC/DISM bozuk dosyaları düzeltti.",
+                                                     "next":  "Sistemi yeniden başlatıp tekrar test edin."
+                                                 },
+                   "HEALTH_SYSTEM_FILES_UNFIXED":  {
+                                                       "status":  "Sistem dosyaları onarılamadı",
+                                                       "cause":  "SFC/DISM bazı dosyaları düzeltemedi.",
+                                                       "next":  "CBS.log inceleyin ve ileri onarım adımlarını uygulayın."
+                                                   },
+                   "HEALTH_DISK_ERRORS_SUSPECT":  {
+                                                      "status":  "Disk hatası şüphesi",
+                                                      "cause":  "Disk raporunda hata belirtisi var.",
+                                                      "next":  "Disk sağlığını doğrulayın ve CHKDSK planlayın."
+                                                  },
+                   "HEALTH_DRIVER_ERRORS_SUSPECT":  {
+                                                        "status":  "Sürücü hatası şüphesi",
+                                                        "cause":  "Olay günlüklerinde sürücü kaynaklı hata görüldü.",
+                                                        "next":  "Sorunlu sürücüyü güncelleyin veya geri alın."
+                                                    },
+                   "HEALTH_UPDATE_COMPONENT_SUSPECT":  {
+                                                           "status":  "Update bileşeni şüpheli",
+                                                           "cause":  "Windows Update servis/bileşen durumu sorunlu görünüyor.",
+                                                           "next":  "Update triage ve gerekirse reset bileşen adımını uygulayın."
+                                                       },
+                   "APPS_LOW_DISK_SPACE":  {
+                                               "status":  "Uygulama için disk alanı düşük",
+                                               "cause":  "Boş alan az olduğu için kurulum/çalışma etkileniyor.",
+                                               "next":  "Boş alan açıp uygulamayı tekrar deneyin."
+                                           },
+                   "APPS_REPEATED_APP_CRASH":  {
+                                                   "status":  "Tekrarlayan uygulama çökmesi",
+                                                   "cause":  "Aynı dönemde birden fazla çökme kaydı var.",
+                                                   "next":  "Crash kaynağına göre onarım veya güncelleme uygulayın."
+                                               },
+                   "APPS_STORE_COMPONENT_SUSPECT":  {
+                                                        "status":  "Store bileşeni şüpheli",
+                                                        "cause":  "WSReset/Store servislerinde sorun olabilir.",
+                                                        "next":  "WSReset ve Store servis durumunu kontrol edin."
+                                                    },
+                   "APPS_NETWORK_DEPENDENCY_SUSPECT":  {
+                                                           "status":  "Ağ bağımlılığı şüphesi",
+                                                           "cause":  "Uygulama sorunu ağ erişimiyle ilişkili olabilir.",
+                                                           "next":  "Ağ teşhisini çalıştırıp tekrar deneyin."
+                                                       },
+                   "DEV_WRONG_DEFAULT_AUDIO":  {
+                                                   "status":  "Yanlış varsayılan ses aygıtı",
+                                                   "cause":  "Varsayılan çıkış aygıtı beklenen cihaz değil.",
+                                                   "next":  "Doğru ses çıkış cihazını varsayılan yapın."
+                                               },
+                   "DEV_MIC_PRIVACY_BLOCK":  {
+                                                 "status":  "Mikrofon gizlilik engeli",
+                                                 "cause":  "Mikrofon erişimi gizlilik ayarından engellenmiş.",
+                                                 "next":  "Mikrofon gizlilik iznini açın."
+                                             },
+                   "DEV_CAM_PRIVACY_BLOCK":  {
+                                                 "status":  "Kamera gizlilik engeli",
+                                                 "cause":  "Kamera erişimi gizlilik ayarından engellenmiş.",
+                                                 "next":  "Kamera gizlilik iznini açın."
+                                             },
+                   "DEV_BLUETOOTH_OFF_OR_MISSING":  {
+                                                        "status":  "Bluetooth kapalı/yok",
+                                                        "cause":  "Bluetooth adaptörü görünmüyor veya devre dışı.",
+                                                        "next":  "Bluetooth adaptörü etkinleştirip tekrar deneyin."
+                                                    },
+                   "DEV_USB_DEVICE_ENUM_FAIL":  {
+                                                    "status":  "USB aygıt tanımlama sorunu",
+                                                    "cause":  "USB aygıtlarından biri doğru enumerate edilemiyor.",
+                                                    "next":  "Port/cihaz/sürücü kontrollerini uygulayın."
+                                                },
+                   "DEV_DRIVER_ERROR_TRACE":  {
+                                                  "status":  "Sürücü hata izi bulundu",
+                                                  "cause":  "Sistem günlüklerinde sürücü kaynaklı hata kayıtları var.",
+                                                  "next":  "Hatalı sürücüleri güncelleyin ve olayları yeniden kontrol edin."
+                                              }
+               },
+    "safe":  {
+                 "confirm":  "Güvenli işlem için {0} yazın"
+             },
+    "risk":  {
+                 "warning":  "Riskli işlem sistemi etkileyebilir.",
+                 "confirm_step1":  "İlk onay için {0} yazın",
+                 "confirm_step2":  "İkinci onay için {0} yazın"
+             },
+    "admin":  {
+                  "elevate_started":  "Yönetici süreci başlatıldı.",
+                  "elevate_failed":  "Yönetici süreci başlatılamadı.",
+                  "resume_failed":  "Ticket resume başarısız."
+              },
+    "integrity":  {
+                      "readonly_next":  "Integrity FAIL nedeniyle güvenli/riskli işlemler kapalı."
+                  },
+    "log":  {
+                "no_logs":  "Log bulunamadı.",
+                "last_file":  "Son log:",
+                "no_summary":  "SUMMARY satırı bulunamadı."
+            },
+    "export":  {
+                   "usb_root_missing":  "--usbRoot verilmedi, export yapılamaz.",
+                   "write_protected":  "USB yazma korumalı veya erişim reddedildi.",
+                   "failed":  "Export başarısız.",
+                   "target":  "Hedef:",
+                   "done":  "Export tamamlandı."
+               },
+    "storage":  {
+                    "action_none":  "Temizleme bu aksiyonla yapılmaz.",
+                    "windowsold_action_safe":  "Temizleme ekranını aç",
+                    "windowsold_cleanup_note":  "Windows.old kaldırma işlemi Disk Temizleme ile yapılır (önerilen).",
+                    "updatecache_action_safe":  "Disk Temizleme ekranını aç",
+                    "updatecache_action_risk":  "HEALTH \u003e Update Bileşen Sıfırla çalıştır",
+                    "updatecache_redirect_prompt":  "Bu işlem HEALTH \u003e Update Bileşen Sıfırla (RISK) üzerinden yapılır. Şimdi o aksiyonu çalıştırayım mı? (Y/N)",
+                    "drivercache_action_safe":  "Güvenli temizle",
+                    "drivercache_clean_prompt":  "Bu klasör(ler) büyük: {0}. Silmek ister misiniz? (Y/N)",
+                    "drivercache_clean_outcome":  "Driver installer cache temizliği tamamlandı.",
+                    "drivercache_clean_next_ok":  "Installer cache temizlendi. Kalan büyük klasörleri detaydan kontrol edin.",
+                    "drivercache_clean_next_warn":  "Kısmi temizlik yapıldı. Atlanan dosyaları detay ve logdan inceleyin."
+                },
+    "apps":  {
+                 "crash_open_title":  "Açılacak ekranı seçin",
+                 "crash_choice_reliability":  "Reliability Monitor aç",
+                 "crash_choice_eventviewer":  "Event Viewer aç",
+                 "crash_opened":  "Seçilen izleme aracı açıldı.",
+                 "cache_open_title":  "Açılacak cache klasörünü seçin",
+                 "cache_choice_temp":  "TEMP klasörü",
+                 "cache_choice_localappdata":  "LOCALAPPDATA klasörü",
+                 "cache_choice_appdata":  "APPDATA klasörü",
+                 "cache_opened":  "Seçilen cache klasörü açıldı.",
+                 "crash_action_reliability":  "Güvenilirlik Geçmişini aç",
+                 "crash_action_wsreset":  "WSReset çalıştır",
+                 "crash_action_apps_features":  "Uygulamalar ve Özellikler aç",
+                 "status_action_reliability":  "Güvenilirlik Geçmişini aç",
+                 "status_action_wsreset":  "WSReset çalıştır",
+                 "status_action_apps_features":  "Uygulamalar ve Özellikler aç",
+                 "installer_action_apps_features":  "Uygulamalar ve Özellikler aç",
+                 "installer_action_wsreset":  "WSReset çalıştır"
+             },
+    "dev":  {
+                "mic_open_title":  "Açılacak mikrofon ekranını seçin",
+                "mic_choice_sound":  "Ses ayarları",
+                "mic_choice_privacy":  "Mikrofon gizlilik ayarı",
+                "device_action_manager":  "Aygıt Yöneticisi aç",
+                "device_action_audio_refresh":  "Ses servislerini yenile",
+                "usb_action_manager":  "Aygıt Yöneticisi aç",
+                "driver_action_manager":  "Aygıt Yöneticisi aç",
+                "driver_action_audio_refresh":  "Ses servislerini yenile"
+            },
+    "health":  {
+                   "event_action_open":  "Olay Görüntüleyici aç",
+                   "event_action_diag":  "Sistem Teşhisi çalıştır",
+                   "services_action_open":  "Hizmetler ekranını aç",
+                   "update_action_settings":  "Windows Update ayarlarını aç",
+                   "update_action_reset":  "Update bileşenlerini sıfırla (Riskli)"
+               },
+    "perf":  {
+                 "event_action_open":  "Olay Görüntüleyici aç",
+                 "event_action_diag":  "Performans Teşhisi çalıştır",
+                 "uptime_action_taskmgr":  "Görev Yöneticisi aç",
+                 "summary_action_startup":  "Başlangıç uygulamalarını aç",
+                 "summary_action_restart_explorer":  "Explorer yeniden başlat",
+                 "summary_action_diag":  "Performans Teşhisi çalıştır",
+                 "ram_action_taskmgr":  "Görev Yöneticisi aç",
+                 "ram_action_restart_explorer":  "Explorer yeniden başlat",
+                 "disk_action_cleanup":  "Disk Temizleme ekranını aç",
+                 "disk_action_temp_clean":  "Geçici dosyaları temizle",
+                 "disk_action_storage_diag":  "Depolama Teşhisi çalıştır"
+             }
+}

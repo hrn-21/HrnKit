@@ -1,0 +1,827 @@
+﻿{
+    "app":  {
+                "name":  "HrnKit"
+            },
+    "ui":  {
+               "when_label":  "When?",
+               "action_next_label":  "Next:",
+               "result_next_label":  "Result -\u003e Next step:",
+               "status_label":  "Status:",
+               "cause_label":  "Likely cause:",
+               "next_label":  "Recommended step:",
+               "menu_prompt":  "Choice",
+               "press_any":  "Press Enter to continue",
+               "keys":  "Shortcuts: X=Diagnose | A=SAFE | R=RISK | L=Logs | H=Help | 0=Back | Q=Quit",
+               "shortcuts_prefix":  "Shortcuts:",
+               "readonly":  "LIMITED_READONLY: SAFE/RISK disabled",
+               "help":  "1-9: Select | X: Diagnose | A: SAFE | R: RISK | L: Log | H: Help | 0: Back | Q: Quit",
+               "stub":  "This action is not available right now.",
+               "ping_gateway":  "Gateway",
+               "ping_public":  "1.1.1.1",
+               "ping_domain":  "Domain",
+               "ok":  "OK",
+               "fail":  "FAIL",
+               "log_path":  "Log path:",
+               "not_available":  "This action is not available right now.",
+               "invalid_choice":  "Invalid choice.",
+               "back":  "Back",
+               "quit":  "Quit",
+               "cancelled":  "Action cancelled.",
+               "section_title":  "Title",
+               "tests_label":  "Tests",
+               "diag_label":  "Diagnosis",
+               "details_title":  "Details",
+               "summary_label":  "Summary",
+               "next_steps_label":  "Next step",
+               "footer_label":  "Footer",
+               "shortcuts_bar":  "Shortcuts: D=Details | Enter=Continue | 0=Back | Q=Quit",
+               "completed":  "Completed.",
+               "target_label":  "Target",
+               "working":  "Working...",
+               "duration_label":  "Duration",
+               "result_label":  "Result",
+               "actions_label":  "Action",
+               "error_short":  "An error occurred during the action.",
+               "error_log_hint":  "Open logs for details.",
+               "cancel":  "Cancel",
+               "option_prompt":  "Your choice",
+               "risk_note":  "Note: Risk actions may require double confirmation + admin rights."
+           },
+    "shortcut":  {
+                     "x":  "Diagnose",
+                     "a":  "SAFE",
+                     "r":  "RISK",
+                     "l":  "Logs",
+                     "h":  "Help",
+                     "0":  "Back",
+                     "q":  "Quit"
+                 },
+    "module":  {
+                   "main":  {
+                                "title":  "Main Menu"
+                            },
+                   "net":  {
+                               "title":  "Network \u0026 Internet"
+                           },
+                   "perf":  {
+                                "title":  "Performance \u0026 Freezes"
+                            },
+                   "storage":  {
+                                   "title":  "Storage \u0026 Cleanup"
+                               },
+                   "health":  {
+                                  "title":  "System Health"
+                              },
+                   "apps":  {
+                                "title":  "Apps"
+                            },
+                   "dev":  {
+                               "title":  "Devices"
+                           },
+                   "logs":  {
+                                "title":  "Logs \u0026 Reports"
+                            }
+               },
+    "net":  {
+                "gateway_meta":  "Gateway interface: {0} | Metric: {1}",
+                "gateway_icmp_block_note":  "Note: Gateway ping may be blocked (ICMP filtered).",
+                "public_icmp_block_note":  "Note: 1.1.1.1 ICMP may be blocked.",
+                "detail_interface":  "Selected interface",
+                "detail_gateway":  "Gateway IP",
+                "detail_dns":  "DNS list",
+                "detail_targets":  "Targets used",
+                "detail_raw":  "Raw output",
+                "tracert_outcome_fail":  "Route test failed. There may be a break on ISP or intermediate network path.",
+                "tracert_outcome_ok":  "Route test completed. Target was reachable.",
+                "pingpack_outcome_ok":  "Connectivity test passed. The issue does not appear to be on the network layer.",
+                "pingpack_outcome_local_fail":  "Gateway is unreachable. Check your cable/Wi-Fi connection.",
+                "pingpack_outcome_dns_fail":  "DNS resolution failed. Check DNS settings or cache.",
+                "pingpack_outcome_wan_fail":  "Public internet check failed. Verify modem/ISP status."
+            },
+    "action":  {
+                   "NET_PING_PACK":  {
+                                         "title":  "NET Ping Pack",
+                                         "when":  "Gateway -\u003e 1.1.1.1 -\u003e domain ping",
+                                         "menu":  "Ping Pack",
+                                         "next":  "Route based on result",
+                                         "purpose":  "Test connectivity"
+                                     },
+                   "NET_X_DIAG":  {
+                                      "title":  "NET X Diagnose",
+                                      "when":  "Adapter/IP/Gateway/DNS/Proxy checks",
+                                      "menu":  "Network Diagnose",
+                                      "next":  "Generate one result and one recommendation",
+                                      "purpose":  "Isolate and route the issue"
+                                  },
+                   "NET_FLUSH_DNS":  {
+                                         "title":  "Flush DNS Cache",
+                                         "when":  "When DNS resolution fails",
+                                         "menu":  "Flush DNS",
+                                         "next":  "Retest network",
+                                         "purpose":  "Reset DNS cache"
+                                     },
+                   "NET_NSLOOKUP":  {
+                                        "title":  "NSLOOKUP Test",
+                                        "when":  "When DNS query is needed",
+                                        "menu":  "DNS Lookup Test",
+                                        "next":  "Route by DNS outcome",
+                                        "purpose":  "Check domain resolution"
+                                    },
+                   "NET_PROXY_CHECK":  {
+                                           "title":  "Proxy Check",
+                                           "when":  "When proxy is suspected",
+                                           "menu":  "Proxy Check",
+                                           "next":  "Set direct if needed",
+                                           "purpose":  "Inspect proxy settings"
+                                       },
+                   "NET_PROXY_SET_DIRECT":  {
+                                                "title":  "Set Proxy Direct",
+                                                "when":  "When proxy blocks access",
+                                                "menu":  "Disable Proxy",
+                                                "next":  "Retest network",
+                                                "purpose":  "Switch to direct connection"
+                                            },
+                   "NET_STACK_RESET":  {
+                                           "title":  "Network Stack Reset",
+                                           "when":  "For advanced network failures",
+                                           "menu":  "Network Reset (Risk)",
+                                           "next":  "Restart is recommended after operation",
+                                           "purpose":  "Reset network stack"
+                                       },
+                   "LOG_OPEN_FOLDER":  {
+                                           "title":  "Open Log Folder",
+                                           "when":  "When log files are needed",
+                                           "menu":  "Open Log Folder",
+                                           "next":  "Review relevant log file",
+                                           "purpose":  "Open log files"
+                                       },
+                   "LOG_LAST_SUMMARY":  {
+                                            "title":  "Last Log Summary",
+                                            "when":  "When quick latest status is needed",
+                                            "menu":  "Last Log Summary",
+                                            "next":  "Apply recommended next step",
+                                            "purpose":  "Show latest result quickly"
+                                        },
+                   "LOG_EXPORT_LAST":  {
+                                           "title":  "Export Last Log",
+                                           "when":  "When exporting to USB is needed",
+                                           "menu":  "Export Last Log",
+                                           "next":  "Verify USB target",
+                                           "purpose":  "Copy log to USB"
+                                       },
+                   "PERF_X_DIAG":  {
+                                       "title":  "PERF X Diagnose",
+                                       "when":  "Quick CPU/RAM/Disk snapshot",
+                                       "menu":  "Performance Diagnose",
+                                       "next":  "Pick performance step by result",
+                                       "purpose":  "Isolate freeze root cause"
+                                   },
+                   "STORAGE_BIG_FOLDERS_REPORT":  {
+                                                      "title":  "Large Folders Report",
+                                                      "when":  "Run action",
+                                                      "menu":  "Large Folders Report",
+                                                      "next":  "Follow next guidance",
+                                                      "purpose":  "List largest folders"
+                                                  },
+                   "DEV_AUDIO_SERVICES_REFRESH":  {
+                                                      "title":  "Refresh Audio Services",
+                                                      "when":  "Run action",
+                                                      "menu":  "Refresh Audio Services",
+                                                      "next":  "Follow next guidance",
+                                                      "purpose":  "Restart audio services"
+                                                  },
+                   "STORAGE_WINDOWS_CLEAN_SHORTCUT":  {
+                                                          "title":  "Disk Cleanup",
+                                                          "when":  "Run action",
+                                                          "menu":  "Disk Cleanup",
+                                                          "next":  "Follow next guidance",
+                                                          "purpose":  "Open Windows cleanup tool"
+                                                      },
+                   "DEV_MIC_PRIVACY_SHORTCUT":  {
+                                                    "title":  "Microphone Privacy",
+                                                    "when":  "Run action",
+                                                    "menu":  "Microphone Privacy",
+                                                    "next":  "Follow next guidance",
+                                                    "purpose":  "Inspect microphone permissions"
+                                                },
+                   "PERF_STARTUP_SHORTCUT":  {
+                                                 "title":  "Startup Apps",
+                                                 "when":  "Run action",
+                                                 "menu":  "Startup Apps",
+                                                 "next":  "Follow next guidance",
+                                                 "purpose":  "Review startup impact"
+                                             },
+                   "DEV_DRIVER_ERRORS_SHORTCUT":  {
+                                                      "title":  "Driver Errors",
+                                                      "when":  "Run action",
+                                                      "menu":  "Driver Errors",
+                                                      "next":  "Follow next guidance",
+                                                      "purpose":  "Open driver error traces"
+                                                  },
+                   "APPS_APPS_FEATURES_SHORTCUT":  {
+                                                       "title":  "Apps and Features",
+                                                       "when":  "Run action",
+                                                       "menu":  "Apps and Features",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "Manage installed apps"
+                                                   },
+                   "APPS_CRASH_SUMMARY_SHORTCUT":  {
+                                                       "title":  "Crash Summary",
+                                                       "when":  "Run action",
+                                                       "menu":  "Crash Summary",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "Open recent crash traces"
+                                                   },
+                   "STORAGE_WINDOWSOLD_REPORT":  {
+                                                     "title":  "Windows.old Check",
+                                                     "when":  "Run action",
+                                                     "menu":  "Windows.old Check",
+                                                     "next":  "Follow next guidance",
+                                                     "purpose":  "Check Windows.old existence"
+                                                 },
+                   "HEALTH_UPDATE_TRIAGE":  {
+                                                "title":  "Update Triage",
+                                                "when":  "Run action",
+                                                "menu":  "Update Triage",
+                                                "next":  "Follow next guidance",
+                                                "purpose":  "Quick check update failure"
+                                            },
+                   "PERF_EVENT_ERRORS_SHORTCUT":  {
+                                                      "title":  "Event Errors",
+                                                      "when":  "Run action",
+                                                      "menu":  "Event Errors",
+                                                      "next":  "Follow next guidance",
+                                                      "purpose":  "Open critical events"
+                                                  },
+                   "DEV_X_DIAG":  {
+                                      "title":  "Device Diagnose",
+                                      "when":  "Run action",
+                                      "menu":  "Device Diagnose",
+                                      "next":  "Follow next guidance",
+                                      "purpose":  "Isolate device issue"
+                                  },
+                   "PERF_RAM_PRESSURE":  {
+                                             "title":  "Memory Pressure",
+                                             "when":  "Run action",
+                                             "menu":  "Memory Pressure",
+                                             "next":  "Follow next guidance",
+                                             "purpose":  "Measure memory pressure"
+                                         },
+                   "DEV_USB_TRIAGE":  {
+                                          "title":  "USB Triage",
+                                          "when":  "Run action",
+                                          "menu":  "USB Triage",
+                                          "next":  "Follow next guidance",
+                                          "purpose":  "Inspect USB detection issue"
+                                      },
+                   "APPS_INSTALLER_TRIAGE":  {
+                                                 "title":  "Installer Triage",
+                                                 "when":  "Run action",
+                                                 "menu":  "Installer Triage",
+                                                 "next":  "Follow next guidance",
+                                                 "purpose":  "Inspect installer issues"
+                                             },
+                   "APPS_WSRESET":  {
+                                        "title":  "Store Reset",
+                                        "when":  "Run action",
+                                        "menu":  "Store Reset",
+                                        "next":  "Follow next guidance",
+                                        "purpose":  "Clear Microsoft Store cache"
+                                    },
+                   "HEALTH_SYSINFO":  {
+                                          "title":  "System Info",
+                                          "when":  "Run action",
+                                          "menu":  "System Info",
+                                          "next":  "Follow next guidance",
+                                          "purpose":  "Show core system summary"
+                                      },
+                   "PERF_UPTIME_INFO":  {
+                                            "title":  "Uptime Info",
+                                            "when":  "Run action",
+                                            "menu":  "Uptime Info",
+                                            "next":  "Follow next guidance",
+                                            "purpose":  "Show system uptime"
+                                        },
+                   "HEALTH_SFC_SCAN":  {
+                                           "title":  "SFC Scan",
+                                           "when":  "Run action",
+                                           "menu":  "SFC Scan",
+                                           "next":  "Follow next guidance",
+                                           "purpose":  "Validate system files"
+                                       },
+                   "DEV_DEVICE_STATUS_SUMMARY":  {
+                                                     "title":  "Device Status Summary",
+                                                     "when":  "Run action",
+                                                     "menu":  "Device Status Summary",
+                                                     "next":  "Follow next guidance",
+                                                     "purpose":  "List device error status"
+                                                 },
+                   "DEV_DEVICE_MANAGER_SHORTCUT":  {
+                                                       "title":  "Device Manager",
+                                                       "when":  "Run action",
+                                                       "menu":  "Device Manager",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "Open device manager"
+                                                   },
+                   "STORAGE_DRIVER_CACHE_REPORT":  {
+                                                       "title":  "Driver Cache Report",
+                                                       "when":  "Run action",
+                                                       "menu":  "Driver Cache Report",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "Report driver cache leftovers"
+                                                   },
+                   "DEV_CAMERA_PRIVACY_SHORTCUT":  {
+                                                       "title":  "Camera Privacy",
+                                                       "when":  "Run action",
+                                                       "menu":  "Camera Privacy",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "Inspect camera permissions"
+                                                   },
+                   "STORAGE_RECYCLE_SHORTCUT":  {
+                                                    "title":  "Recycle Bin",
+                                                    "when":  "Run action",
+                                                    "menu":  "Recycle Bin",
+                                                    "next":  "Follow next guidance",
+                                                    "purpose":  "Open recycle folder"
+                                                },
+                   "PERF_RESTART_EXPLORER":  {
+                                                 "title":  "Restart Explorer",
+                                                 "when":  "Run action",
+                                                 "menu":  "Restart Explorer",
+                                                 "next":  "Follow next guidance",
+                                                 "purpose":  "Refresh desktop shell"
+                                             },
+                   "PERF_DISK_PRESSURE":  {
+                                              "title":  "Disk Pressure",
+                                              "when":  "Run action",
+                                              "menu":  "Disk Pressure",
+                                              "next":  "Follow next guidance",
+                                              "purpose":  "Inspect disk pressure"
+                                          },
+                   "DEV_MIC_INPUT_SHORTCUT":  {
+                                                  "title":  "Microphone Input",
+                                                  "when":  "Run action",
+                                                  "menu":  "Microphone Input",
+                                                  "next":  "Follow next guidance",
+                                                  "purpose":  "Check default microphone"
+                                              },
+                   "APPS_WINDOWS_SECURITY_SHORTCUT":  {
+                                                          "title":  "Windows Security",
+                                                          "when":  "Run action",
+                                                          "menu":  "Windows Security",
+                                                          "next":  "Follow next guidance",
+                                                          "purpose":  "Open security center"
+                                                      },
+                   "HEALTH_EVENT_ERRORS_SUMMARY":  {
+                                                       "title":  "Event Error Summary",
+                                                       "when":  "Run action",
+                                                       "menu":  "Event Error Summary",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "List recent system errors"
+                                                   },
+                   "STORAGE_UPDATE_CACHE_REPORT":  {
+                                                       "title":  "Update Cache Report",
+                                                       "when":  "Run action",
+                                                       "menu":  "Update Cache Report",
+                                                       "next":  "Follow next guidance",
+                                                       "purpose":  "Show update cache size"
+                                                   },
+                   "HEALTH_X_DIAG":  {
+                                         "title":  "System Diagnose",
+                                         "when":  "Run action",
+                                         "menu":  "System Diagnose",
+                                         "next":  "Follow next guidance",
+                                         "purpose":  "Isolate system fault"
+                                     },
+                   "DEV_AUDIO_OUTPUT_SHORTCUT":  {
+                                                     "title":  "Audio Output",
+                                                     "when":  "Run action",
+                                                     "menu":  "Audio Output",
+                                                     "next":  "Follow next guidance",
+                                                     "purpose":  "Check default output"
+                                                 },
+                   "HEALTH_UPDATE_RESET_COMPONENTS":  {
+                                                          "title":  "Update Reset (Risk)",
+                                                          "when":  "Run action",
+                                                          "menu":  "Update Reset (Risk)",
+                                                          "next":  "Follow next guidance",
+                                                          "purpose":  "Reset update components"
+                                                      },
+                   "PERF_CPU_TOP":  {
+                                        "title":  "Top CPU Processes",
+                                        "when":  "Run action",
+                                        "menu":  "Top CPU Processes",
+                                        "next":  "Follow next guidance",
+                                        "purpose":  "List top CPU consumers"
+                                    },
+                   "NET_TRACERT":  {
+                                       "title":  "Route Trace",
+                                       "when":  "Run action",
+                                       "menu":  "Route Trace",
+                                       "next":  "Follow next guidance",
+                                       "purpose":  "Show hop break point"
+                                   },
+                   "HEALTH_DISK_CHECK_REPORT":  {
+                                                    "title":  "Disk Check Report",
+                                                    "when":  "Run action",
+                                                    "menu":  "Disk Check Report",
+                                                    "next":  "Follow next guidance",
+                                                    "purpose":  "Inspect disk errors"
+                                                },
+                   "HEALTH_UPDATE_SETTINGS_SHORTCUT":  {
+                                                           "title":  "Update Settings",
+                                                           "when":  "Run action",
+                                                           "menu":  "Update Settings",
+                                                           "next":  "Follow next guidance",
+                                                           "purpose":  "Open update settings"
+                                                       },
+                   "APPS_APP_STATUS_SUMMARY":  {
+                                                   "title":  "App Status Summary",
+                                                   "when":  "Run action",
+                                                   "menu":  "App Status Summary",
+                                                   "next":  "Follow next guidance",
+                                                   "purpose":  "Show app status overview"
+                                               },
+                   "DEV_BLUETOOTH_SHORTCUT":  {
+                                                  "title":  "Bluetooth Settings",
+                                                  "when":  "Run action",
+                                                  "menu":  "Bluetooth Settings",
+                                                  "next":  "Follow next guidance",
+                                                  "purpose":  "Check Bluetooth state"
+                                              },
+                   "STORAGE_DOWNLOADS_TOP":  {
+                                                 "title":  "Downloads Analysis",
+                                                 "when":  "Run action",
+                                                 "menu":  "Downloads Analysis",
+                                                 "next":  "Follow next guidance",
+                                                 "purpose":  "List largest downloaded files"
+                                             },
+                   "HEALTH_CHKDSK_SCHEDULE":  {
+                                                  "title":  "Schedule CHKDSK (Risk)",
+                                                  "when":  "Run action",
+                                                  "menu":  "Schedule CHKDSK (Risk)",
+                                                  "next":  "Follow next guidance",
+                                                  "purpose":  "Schedule disk check on boot"
+                                              },
+                   "STORAGE_TEMP_CLEAN":  {
+                                              "title":  "Clean Temp Files",
+                                              "when":  "Run action",
+                                              "menu":  "Clean Temp Files",
+                                              "next":  "Follow next guidance",
+                                              "purpose":  "Clean temp folder"
+                                          },
+                   "APPS_CACHE_LOCATIONS_SHORTCUT":  {
+                                                         "title":  "Cache Locations",
+                                                         "when":  "Run action",
+                                                         "menu":  "Cache Locations",
+                                                         "next":  "Follow next guidance",
+                                                         "purpose":  "Show cache paths"
+                                                     },
+                   "APPS_BROWSER_TRIAGE":  {
+                                               "title":  "Browser Triage",
+                                               "when":  "Run action",
+                                               "menu":  "Browser Triage",
+                                               "next":  "Follow next guidance",
+                                               "purpose":  "Check browser-related issue"
+                                           },
+                   "APPS_X_DIAG":  {
+                                       "title":  "Apps Diagnose",
+                                       "when":  "Run action",
+                                       "menu":  "Apps Diagnose",
+                                       "next":  "Follow next guidance",
+                                       "purpose":  "Isolate app issue"
+                                   },
+                   "HEALTH_DISM_RESTORE":  {
+                                               "title":  "DISM Restore",
+                                               "when":  "Run action",
+                                               "menu":  "DISM Restore",
+                                               "next":  "Follow next guidance",
+                                               "purpose":  "Repair component store"
+                                           },
+                   "STORAGE_X_DIAG":  {
+                                          "title":  "Storage Diagnose",
+                                          "when":  "Run action",
+                                          "menu":  "Storage Diagnose",
+                                          "next":  "Follow next guidance",
+                                          "purpose":  "Find space hogs and risks"
+                                      },
+                   "HEALTH_SERVICES_REPORT":  {
+                                                  "title":  "Services Report",
+                                                  "when":  "Run action",
+                                                  "menu":  "Services Report",
+                                                  "next":  "Follow next guidance",
+                                                  "purpose":  "Check critical services"
+                                              },
+                   "PERF_FAST_SUMMARY":  {
+                                             "title":  "Quick Summary",
+                                             "when":  "Run action",
+                                             "menu":  "Quick Summary",
+                                             "next":  "Follow next guidance",
+                                             "purpose":  "Show CPU RAM Disk snapshot"
+                                         },
+                   "STORAGE_DISK_SUMMARY":  {
+                                                "title":  "Disk Summary",
+                                                "when":  "Run action",
+                                                "menu":  "Disk Summary",
+                                                "next":  "Follow next guidance",
+                                                "purpose":  "Show disks and free space"
+                                            }
+               },
+    "result":  {
+                   "OK":  {
+                              "status":  "Operation successful",
+                              "cause":  "Command completed as expected",
+                              "next":  "Check details or logs if needed"
+                          },
+                   "NET_NO_ACTIVE_ADAPTER":  {
+                                                 "status":  "No active network adapter",
+                                                 "cause":  "Wi-Fi is off or cable is unplugged",
+                                                 "next":  "Turn on Wi-Fi or check cable/port"
+                                             },
+                   "NET_DHCP_NO_IP":  {
+                                          "status":  "No IP address acquired",
+                                          "cause":  "DHCP did not respond or IP conflict",
+                                          "next":  "Check router/modem and renew IP"
+                                      },
+                   "NET_LOCAL_LINK_FAIL":  {
+                                               "status":  "Local link problem",
+                                               "cause":  "Gateway is unreachable",
+                                               "next":  "Check cable/port/modem connection"
+                                           },
+                   "NET_WAN_OR_ISP_FAIL":  {
+                                               "status":  "No internet access",
+                                               "cause":  "ISP line or modem connection issue",
+                                               "next":  "Restart modem and contact ISP if needed"
+                                           },
+                   "NET_DNS_FAIL":  {
+                                        "status":  "DNS resolution failed",
+                                        "cause":  "DNS server is unreachable",
+                                        "next":  "Flush DNS or change DNS server"
+                                    },
+                   "NET_PROXY_SUSPECT":  {
+                                             "status":  "Proxy settings suspected",
+                                             "cause":  "Proxy configuration may be blocking access",
+                                             "next":  "Disable proxy or set to direct"
+                                         },
+                   "NET_CAPTIVE_PORTAL_SUSPECT":  {
+                                                      "status":  "Captive portal suspected",
+                                                      "cause":  "Network login page may be required",
+                                                      "next":  "Open browser and complete portal login"
+                                                  },
+                   "NET_OK_BUT_WEB_FAIL":  {
+                                               "status":  "Basic network checks look good",
+                                               "cause":  "Could be app, security software, or filtering",
+                                               "next":  "Check browser/app and security software"
+                                           },
+                   "PERF_NORMAL_RESOURCES_BUT_HANGS":  {
+                                                           "status":  "Resources look normal",
+                                                           "cause":  "Intermittent hang behavior may exist",
+                                                           "next":  "Follow detailed performance steps"
+                                                       },
+                   "STORAGE_NO_CLEAR_BLOAT":  {
+                                                  "status":  "No clear storage bloat found",
+                                                  "cause":  "No dominant large target detected",
+                                                  "next":  "Review detailed storage reports"
+                                              },
+                   "HEALTH_NO_CLEAR_SYSTEM_FAULT":  {
+                                                        "status":  "No clear system root cause found",
+                                                        "cause":  "Issue may span multiple components",
+                                                        "next":  "Run SFC/DISM and review events"
+                                                    },
+                   "APPS_NO_CLEAR_APP_ROOT_CAUSE":  {
+                                                        "status":  "No clear app root cause found",
+                                                        "cause":  "Issue may be dependency or app specific",
+                                                        "next":  "Follow app triage steps"
+                                                    },
+                   "DEV_NO_CLEAR_DEVICE_ROOT_CAUSE":  {
+                                                          "status":  "No clear device root cause found",
+                                                          "cause":  "Device or driver behavior may be intermittent",
+                                                          "next":  "Check device manager and driver traces"
+                                                      },
+                   "PERF_LOW_DISK_SPACE":  {
+                                               "status":  "Low disk space",
+                                               "cause":  "Free space on drive C is critically low.",
+                                               "next":  "Run storage cleanup and remove large files."
+                                           },
+                   "PERF_CPU_PRESSURE":  {
+                                             "status":  "High CPU pressure",
+                                             "cause":  "CPU usage remains high for long periods.",
+                                             "next":  "Close CPU-heavy processes and test again."
+                                         },
+                   "PERF_MEMORY_PRESSURE":  {
+                                                "status":  "High memory pressure",
+                                                "cause":  "Available RAM is low.",
+                                                "next":  "Close high-memory applications."
+                                            },
+                   "PERF_DISK_PRESSURE":  {
+                                              "status":  "High disk pressure",
+                                              "cause":  "Disk I/O or free-space conditions reduce performance.",
+                                              "next":  "Reduce disk load and free up space."
+                                          },
+                   "PERF_SHELL_HANG_SUSPECT":  {
+                                                   "status":  "Shell hang suspected",
+                                                   "cause":  "Explorer or shell components may be stuck.",
+                                                   "next":  "Restart Explorer and review startup apps."
+                                               },
+                   "STORAGE_LOW_SPACE":  {
+                                             "status":  "Low storage space",
+                                             "cause":  "Drive C has low free space.",
+                                             "next":  "Clean or move large files."
+                                         },
+                   "STORAGE_DOWNLOADS_BLOAT":  {
+                                                   "status":  "Downloads bloat detected",
+                                                   "cause":  "Downloads folder is using excessive space.",
+                                                   "next":  "Review and remove large files from Downloads."
+                                               },
+                   "STORAGE_APPDATA_CACHE_SUSPECT":  {
+                                                         "status":  "App cache suspected",
+                                                         "cause":  "AppData cache folders may be oversized.",
+                                                         "next":  "Review and clean app cache folders carefully."
+                                                     },
+                   "STORAGE_UPDATE_CACHE_SUSPECT":  {
+                                                        "status":  "Update cache suspected",
+                                                        "cause":  "Windows Update cache size is high.",
+                                                        "next":  "Review update cache report and clean if needed."
+                                                    },
+                   "STORAGE_DRIVER_INSTALLER_CACHE_SUSPECT":  {
+                                                                  "status":  "Driver installer cache suspected",
+                                                                  "cause":  "Old driver installers are consuming space.",
+                                                                  "next":  "Remove unused driver installer files."
+                                                              },
+                   "STORAGE_WINDOWSOLD_PRESENT":  {
+                                                      "status":  "Windows.old present",
+                                                      "cause":  "Windows.old folder is consuming storage space.",
+                                                      "next":  "Remove it with Disk Cleanup if no longer needed."
+                                                  },
+                   "HEALTH_SYSTEM_FILES_SUSPECT":  {
+                                                       "status":  "System file issue suspected",
+                                                       "cause":  "There are signs of corrupted system files.",
+                                                       "next":  "Run SFC and DISM repair actions."
+                                                   },
+                   "HEALTH_SYSTEM_FILES_FIXED":  {
+                                                     "status":  "System files repaired",
+                                                     "cause":  "SFC/DISM repaired corrupted files.",
+                                                     "next":  "Restart and test the system again."
+                                                 },
+                   "HEALTH_SYSTEM_FILES_UNFIXED":  {
+                                                       "status":  "System files not fixed",
+                                                       "cause":  "SFC/DISM could not repair some files.",
+                                                       "next":  "Review CBS.log and apply advanced repair steps."
+                                                   },
+                   "HEALTH_DISK_ERRORS_SUSPECT":  {
+                                                      "status":  "Disk errors suspected",
+                                                      "cause":  "Disk report indicates possible errors.",
+                                                      "next":  "Validate disk health and schedule CHKDSK."
+                                                  },
+                   "HEALTH_DRIVER_ERRORS_SUSPECT":  {
+                                                        "status":  "Driver errors suspected",
+                                                        "cause":  "Event logs contain driver-related errors.",
+                                                        "next":  "Update or roll back the problematic driver."
+                                                    },
+                   "HEALTH_UPDATE_COMPONENT_SUSPECT":  {
+                                                           "status":  "Update components suspected",
+                                                           "cause":  "Windows Update services/components look unhealthy.",
+                                                           "next":  "Run update triage and reset components if needed."
+                                                       },
+                   "APPS_LOW_DISK_SPACE":  {
+                                               "status":  "Low disk space for apps",
+                                               "cause":  "Low free space can affect app install/run behavior.",
+                                               "next":  "Free up space and retry the app operation."
+                                           },
+                   "APPS_REPEATED_APP_CRASH":  {
+                                                   "status":  "Repeated app crashes",
+                                                   "cause":  "Multiple app crash events were detected.",
+                                                   "next":  "Follow crash source and apply repair or updates."
+                                               },
+                   "APPS_STORE_COMPONENT_SUSPECT":  {
+                                                        "status":  "Store component suspected",
+                                                        "cause":  "WSReset or Store services may be unhealthy.",
+                                                        "next":  "Run WSReset and verify Store service status."
+                                                    },
+                   "APPS_NETWORK_DEPENDENCY_SUSPECT":  {
+                                                           "status":  "Network dependency suspected",
+                                                           "cause":  "The app issue may be tied to network access.",
+                                                           "next":  "Run network diagnostics and retest the app."
+                                                       },
+                   "DEV_WRONG_DEFAULT_AUDIO":  {
+                                                   "status":  "Wrong default audio device",
+                                                   "cause":  "The default output device is not the expected one.",
+                                                   "next":  "Set the correct output device as default."
+                                               },
+                   "DEV_MIC_PRIVACY_BLOCK":  {
+                                                 "status":  "Microphone privacy blocked",
+                                                 "cause":  "Microphone access is blocked by privacy settings.",
+                                                 "next":  "Enable microphone access in privacy settings."
+                                             },
+                   "DEV_CAM_PRIVACY_BLOCK":  {
+                                                 "status":  "Camera privacy blocked",
+                                                 "cause":  "Camera access is blocked by privacy settings.",
+                                                 "next":  "Enable camera access in privacy settings."
+                                             },
+                   "DEV_BLUETOOTH_OFF_OR_MISSING":  {
+                                                        "status":  "Bluetooth off or missing",
+                                                        "cause":  "Bluetooth adapter is missing or disabled.",
+                                                        "next":  "Enable Bluetooth adapter and retry."
+                                                    },
+                   "DEV_USB_DEVICE_ENUM_FAIL":  {
+                                                    "status":  "USB enumeration issue",
+                                                    "cause":  "At least one USB device failed enumeration.",
+                                                    "next":  "Check port/device/driver and retry."
+                                                },
+                   "DEV_DRIVER_ERROR_TRACE":  {
+                                                  "status":  "Driver error trace found",
+                                                  "cause":  "Driver-related errors were found in event logs.",
+                                                  "next":  "Update affected drivers and re-check logs."
+                                              }
+               },
+    "safe":  {
+                 "confirm":  "Type {0} to run SAFE action"
+             },
+    "risk":  {
+                 "warning":  "RISK action may affect the system.",
+                 "confirm_step1":  "Type {0} for first confirmation",
+                 "confirm_step2":  "Type {0} for second confirmation"
+             },
+    "admin":  {
+                  "elevate_started":  "Elevated process started.",
+                  "elevate_failed":  "Failed to start elevated process.",
+                  "resume_failed":  "Ticket resume failed."
+              },
+    "integrity":  {
+                      "readonly_next":  "SAFE/RISK disabled due to integrity fail."
+                  },
+    "log":  {
+                "no_logs":  "No log files found.",
+                "last_file":  "Last log:",
+                "no_summary":  "No SUMMARY lines found."
+            },
+    "export":  {
+                   "usb_root_missing":  "--usbRoot not set; export is not possible.",
+                   "write_protected":  "USB is write-protected or access denied.",
+                   "failed":  "Export failed.",
+                   "target":  "Target:",
+                   "done":  "Export completed."
+               },
+    "storage":  {
+                    "action_none":  "Cleanup is not available in this action.",
+                    "windowsold_action_safe":  "Open cleanup screen",
+                    "windowsold_cleanup_note":  "Windows.old removal is recommended through Disk Cleanup.",
+                    "updatecache_action_safe":  "Open Disk Cleanup screen",
+                    "updatecache_action_risk":  "Run HEALTH \u003e Reset Update Components",
+                    "updatecache_redirect_prompt":  "This is performed via HEALTH \u003e Reset Update Components (RISK). Run it now? (Y/N)",
+                    "drivercache_action_safe":  "Run safe cleanup",
+                    "drivercache_clean_prompt":  "These folders are large: {0}. Delete now? (Y/N)",
+                    "drivercache_clean_outcome":  "Driver installer cache cleanup finished.",
+                    "drivercache_clean_next_ok":  "Installer cache cleaned. Review remaining large folders in details.",
+                    "drivercache_clean_next_warn":  "Cleanup was partial. Review skipped items in details/log."
+                },
+    "apps":  {
+                 "crash_open_title":  "Select window to open",
+                 "crash_choice_reliability":  "Open Reliability Monitor",
+                 "crash_choice_eventviewer":  "Open Event Viewer",
+                 "crash_opened":  "Selected diagnostics window opened.",
+                 "cache_open_title":  "Select cache folder to open",
+                 "cache_choice_temp":  "TEMP folder",
+                 "cache_choice_localappdata":  "LOCALAPPDATA folder",
+                 "cache_choice_appdata":  "APPDATA folder",
+                 "cache_opened":  "Selected cache folder opened.",
+                 "crash_action_reliability":  "Open Reliability Monitor",
+                 "crash_action_wsreset":  "Run WSReset",
+                 "crash_action_apps_features":  "Open Apps \u0026 Features",
+                 "status_action_reliability":  "Open Reliability Monitor",
+                 "status_action_wsreset":  "Run WSReset",
+                 "status_action_apps_features":  "Open Apps \u0026 Features",
+                 "installer_action_apps_features":  "Open Apps \u0026 Features",
+                 "installer_action_wsreset":  "Run WSReset"
+             },
+    "dev":  {
+                "mic_open_title":  "Select microphone screen to open",
+                "mic_choice_sound":  "Sound settings",
+                "mic_choice_privacy":  "Microphone privacy settings",
+                "device_action_manager":  "Open Device Manager",
+                "device_action_audio_refresh":  "Refresh audio services",
+                "usb_action_manager":  "Open Device Manager",
+                "driver_action_manager":  "Open Device Manager",
+                "driver_action_audio_refresh":  "Refresh audio services"
+            },
+    "health":  {
+                   "event_action_open":  "Open Event Viewer",
+                   "event_action_diag":  "Run System Diagnose",
+                   "services_action_open":  "Open Services console",
+                   "update_action_settings":  "Open Windows Update settings",
+                   "update_action_reset":  "Reset Update components (Risk)"
+               },
+    "perf":  {
+                 "event_action_open":  "Open Event Viewer",
+                 "event_action_diag":  "Run Performance Diagnose",
+                 "uptime_action_taskmgr":  "Open Task Manager",
+                 "summary_action_startup":  "Open Startup Apps",
+                 "summary_action_restart_explorer":  "Restart Explorer",
+                 "summary_action_diag":  "Run Performance Diagnose",
+                 "ram_action_taskmgr":  "Open Task Manager",
+                 "ram_action_restart_explorer":  "Restart Explorer",
+                 "disk_action_cleanup":  "Open Disk Cleanup screen",
+                 "disk_action_temp_clean":  "Clean temp files",
+                 "disk_action_storage_diag":  "Run Storage Diagnose"
+             }
+}

@@ -1,0 +1,45 @@
+﻿{
+    "version":  "1",
+    "files":  [
+                  {
+                      "path":  "Start.cmd",
+                      "sha256":  "FBB416ACC227B9FE6E2D94D88B2DD0BDF836F9268CCDA3D5AB61042EE3885297"
+                  },
+                  {
+                      "path":  "hrnkit.ps1",
+                      "sha256":  "C3F394B44D01877C7ED091496350F63428589C172C1AAE480D94993459ABFA57"
+                  },
+                  {
+                      "path":  "modules\\apps.ps1",
+                      "sha256":  "6919906D7A6BB63581A4127784B4C41D9D7F4227DAE6B761D658225A498E26A4"
+                  },
+                  {
+                      "path":  "modules\\dev.ps1",
+                      "sha256":  "919133A35F7A9F282C1DB0C8A232C6314BEFB1C3C0227AD1D5EB1E10F9FCB963"
+                  },
+                  {
+                      "path":  "modules\\health.ps1",
+                      "sha256":  "C37A3019713985BBA3349245B6403ED7BF1D80B7620C69385677E6FD18D11123"
+                  },
+                  {
+                      "path":  "modules\\net.ps1",
+                      "sha256":  "5751038E033D8EDF12120DD65B52D64DA23AF61CAABD79C8DF23B8E0FB6F5A81"
+                  },
+                  {
+                      "path":  "modules\\perf.ps1",
+                      "sha256":  "F12D3925320139963CBB4B8B2132F80FC6766E0A1BD0EB10E1DBFC20F3F32E89"
+                  },
+                  {
+                      "path":  "modules\\storage.ps1",
+                      "sha256":  "A1D84FA5612F8AB1EE48FBBFF906C8349631492B9BBD07BDA89E542F5D164B8E"
+                  },
+                  {
+                      "path":  "assets\\i18n\\en.json",
+                      "sha256":  "36FA83A034EF588AB86C3708475673F2C8EBF83929F2A63E9D40322170AA8B6C"
+                  },
+                  {
+                      "path":  "assets\\i18n\\tr.json",
+                      "sha256":  "8F629203B3D8C3F5F541F2F4E08C372B265D54C840DBB13A0A09F2ED71D0D5C2"
+                  }
+              ]
+}
